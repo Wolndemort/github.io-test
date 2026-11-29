@@ -54,6 +54,8 @@ def test_discount_assignment_reports_push_delivery_result():
     views = (ROOT / "admin_module/webapp_views.py").read_text(encoding="utf-8")
     assert '"notifications_sent": notifications_sent' in views
     assert '"notifications_failed": notifications_failed' in views
+    assert "discount.ends_at.strftime('%d.%m.%Y')" in views
+    assert "привязана{owner_target_note}" in views
 
 
 def test_bot_discount_fsm_uses_the_same_club_settings_key_and_supports_cashier():

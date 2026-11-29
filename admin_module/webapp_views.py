@@ -1585,7 +1585,14 @@ async def change_admin_discount(payload: DiscountChangePayload, session: AsyncSe
                 elif payload.student_id:
                     for recipient_id in await get_student_parent_ids(payload.student_id, session):
                         notification_targets.setdefault(int(recipient_id), set()).add(target_student.name)
-            start_note = f" Начнёт действовать с {discount.starts_at.strftime('%d.%m.%Y')}." if discount.starts_at and payload.action in {"assign", "bulk_assign"} else ""
+            period_note = ""
+            if payload.action in {"assign", "bulk_assign"}:
+                if discount.starts_at and discount.ends_at:
+                    period_note = f" Начнёт действовать с {discount.starts_at.strftime('%d.%m.%Y')} и действует до {discount.ends_at.strftime('%d.%m.%Y')}."
+                elif discount.starts_at:
+                    period_note = f" Начнёт действовать с {discount.starts_at.strftime('%d.%m.%Y')}."
+                elif discount.ends_at:
+                    period_note = f" Действует до {discount.ends_at.strftime('%d.%m.%Y')}."
             for notification_id, target_names in notification_targets.items():
                 delivery_key = f"discount:assignment:{operation_key}:{notification_id}"
                 if not await mark_once(delivery_key):
@@ -1594,13 +1601,26 @@ async def change_admin_discount(payload: DiscountChangePayload, session: AsyncSe
                     await telegram_pace(f"club:{club.id}")
                     action_word = "привязана" if payload.action in {"assign", "bulk_assign"} else "отвязана"
                     target_note = f" к атлету: <b>{escape(', '.join(sorted(target_names)))}</b>" if target_names else " к вашему профилю"
-                    await telegram_call(lambda: bot.send_message(notification_id, f"🏷️ Скидка «{escape(discount_label)}» {action_word}{target_note}.{start_note}", parse_mode="HTML"))
+                    await telegram_call(lambda: bot.send_message(notification_id, f"🏷️ Скидка «{escape(discount_label)}» {action_word}{target_note}.{period_note}", parse_mode="HTML"))
                     notifications_sent += 1
                 except Exception as exc:
                     await forget(delivery_key)
                     notifications_failed += 1
                     logger.warning(f"Не удалось отправить push о скидке recipient={notification_id} club={club.id}: {exc}")
-            if payload.action == "unassign" and club.owner_id and int(club.owner_id) not in notification_targets:
+            if payload.action in {"assign", "bulk_assign"} and club.owner_id and int(club.owner_id) not in notification_targets:
+                owner_key = f"discount:assignment:{operation_key}:owner:{club.owner_id}"
+                if await mark_once(owner_key):
+                    try:
+                        owner_names = sorted({name for names in notification_targets.values() for name in names})
+                        owner_target_note = f" к клиенту: <b>{escape(', '.join(owner_names))}</b>" if owner_names else " к клиенту"
+                        await telegram_pace(f"club:{club.id}")
+                        await telegram_call(lambda: bot.send_message(club.owner_id, f"🏷️ Скидка «{escape(discount_label)}» привязана{owner_target_note}.{period_note}", parse_mode="HTML"))
+                        notifications_sent += 1
+                    except Exception as exc:
+                        await forget(owner_key)
+                        notifications_failed += 1
+                        logger.warning(f"Не удалось отправить push владельцу о скидке recipient={club.owner_id} club={club.id}: {exc}")
+            elif payload.action == "unassign" and club.owner_id and int(club.owner_id) not in notification_targets:
                 owner_key = f"discount:assignment:{operation_key}:owner:{club.owner_id}"
                 if await mark_once(owner_key):
                     try:
