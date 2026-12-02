@@ -104,6 +104,21 @@ def test_debt_days_follow_first_and_latest_real_debt_visits_not_expiry():
     assert later["debt_days"] == 4
 
 
+def test_rejected_late_visit_does_not_display_unsaved_projected_debt():
+    item = student(advance_debt_days=5, advance_debt_lessons=1)
+    result = advance_preview(
+        item,
+        datetime(2026, 11, 22, 10),
+        settings(days=5, lessons=2),
+        first_advance_at=datetime(2026, 10, 21, 10),
+    )
+    assert result["allowed"] is False
+    assert result["projected_limit_exceeded"] is True
+    assert result["debt_days"] == 5
+    assert result["debt_lessons"] == 1
+    assert (item.advance_debt_days, item.advance_debt_lessons) == (5, 1)
+
+
 def test_limited_package_leaves_unpaid_debt_and_unlimited_clears_only_days():
     item = student(advance_debt_days=20, advance_debt_lessons=10)
     result = settle_advance_debt(item, 5, 3, settings())

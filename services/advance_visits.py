@@ -71,8 +71,15 @@ def advance_preview(
     projected_lessons = current_lessons + (1 if new_session else 0)
     is_advance = bool(config["enabled"] and debt_candidate and new_session)
     limit_exceeded = current_days > config["max_debt_days"] or current_lessons > config["max_debt_lessons"]
-    displayed_days = current_days if limit_exceeded else projected_days
-    displayed_lessons = current_lessons if limit_exceeded else projected_lessons
+    projected_limit_exceeded = (
+        projected_days > config["max_debt_days"]
+        or projected_lessons > config["max_debt_lessons"]
+    )
+    # Do not show a rejected visit's projected debt as if it had been saved.
+    # For example, a second visit 33 days after the first one must still show
+    # the stored 5-day debt when the configured limit is 5 days.
+    displayed_days = current_days if limit_exceeded or projected_limit_exceeded else projected_days
+    displayed_lessons = current_lessons if limit_exceeded or projected_limit_exceeded else projected_lessons
     return {
         "enabled": config["enabled"],
         "is_advance": is_advance,
@@ -83,6 +90,7 @@ def advance_preview(
         "max_debt_days": config["max_debt_days"],
         "max_debt_lessons": config["max_debt_lessons"],
         "limit_exceeded": limit_exceeded,
+        "projected_limit_exceeded": projected_limit_exceeded,
         "allowed": (not is_advance) or (projected_days <= config["max_debt_days"] and projected_lessons <= config["max_debt_lessons"]),
     }
 
