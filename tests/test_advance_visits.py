@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, Mock
 import pytest
 
 from services.advance_visits import advance_preview, record_advance_visit, settle_advance_debt, advance_purchase_warning, advance_profile_notice, advance_settlement_notice
-from services.gate_control import process_athlete_gate_pass
+from services.gate_control import _first_advance_visit, process_athlete_gate_pass
 
 
 def student(**changes):
@@ -177,6 +177,16 @@ async def test_admin_reset_does_not_leave_historical_advance_rows_blocking_next_
     assert result["success"] is True
     assert result["is_advance_visit"] is True
     assert item.advance_debt_lessons == 1
+
+
+@pytest.mark.asyncio
+async def test_active_debt_window_uses_current_debt_lesson_count():
+    item = student(advance_debt_lessons=1)
+    db = SimpleNamespace(scalar=AsyncMock(return_value=datetime(2026, 12, 1, 16)))
+    result = await _first_advance_visit(db, item)
+    assert result == datetime(2026, 12, 1, 16)
+    query = db.scalar.await_args.args[0]
+    assert query._offset_clause is not None
 
 
 @pytest.mark.asyncio

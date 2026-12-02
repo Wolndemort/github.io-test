@@ -26,9 +26,18 @@ async def _latest_real_visit(db, student):
 
 
 async def _first_advance_visit(db, student):
-    """Return the first real debt visit; legacy rows may have no marker."""
+    """Return the first visit in the current debt window.
+
+    Old ``advance`` rows can remain after a manual debt correction. The
+    current lesson debt is the authoritative size of the active window, so
+    use the oldest of the latest N real advance visits instead of the oldest
+    row in the student's entire history.
+    """
     scalar = getattr(db, "scalar", None)
     if scalar is None:
+        return None
+    debt_lessons = max(0, int(getattr(student, "advance_debt_lessons", 0) or 0))
+    if not debt_lessons:
         return None
     return await scalar(
         select(VisitLog.visited_at)
@@ -37,7 +46,8 @@ async def _first_advance_visit(db, student):
             VisitLog.club_id == student.club_id,
             VisitLog.source == "advance",
         )
-        .order_by(VisitLog.visited_at.asc())
+        .order_by(VisitLog.visited_at.desc())
+        .offset(debt_lessons - 1)
         .limit(1)
     )
 
@@ -180,7 +190,7 @@ async def process_athlete_gate_pass(
                 current_days = advance.get("current_debt_days", advance["debt_days"])
                 current_lessons = advance.get("current_debt_lessons", advance["debt_lessons"])
                 return {"success": False, "message": f"Лимит авансовых посещений уменьшен. Текущий долг: {current_days} дн. / {current_lessons} зан., новый лимит: {advance['max_debt_days']} дн. / {advance['max_debt_lessons']} зан. Проход закрыт до покупки абонемента."}
-            return {"success": False, "message": f"Р›РёРјРёС‚ Р°РІР°РЅСЃРѕРІС‹С… РїРѕСЃРµС‰РµРЅРёР№ РёСЃС‡РµСЂРїР°РЅ. Р”РѕР»Рі: {advance['debt_days']} РґРЅ. / {advance['debt_lessons']} Р·Р°РЅ."}
+            return {"success": False, "message": f"Лимит авансовых посещений исчерпан. Долг: {advance['debt_days']} дн. / {advance['debt_lessons']} зан."}
         if require_advance_confirmation and not confirm_advance:
             finish_reason = (
                 f"Абонемент закончился {expire_naive.strftime('%d.%m.%Y')}"
@@ -211,7 +221,7 @@ async def process_athlete_gate_pass(
 
     # 6. УПРАВЛЕНИЕ СЕССИЕЙ (Без списания уроков!)
     if is_advance_visit:
-        message_text = f"РђРІРђРќРЎРћР’Р«Р™ РџР РћРҐРћР” РїРѕСЃР»Рµ РѕРєРѕРЅС‡Р°РЅРёСЏ Р°Р±РѕРЅРµРјРµРЅС‚Р°. РќР°РєРѕРїР»РµРЅРѕ: {advance['debt_days']} РґРЅ. / {advance['debt_lessons']} Р·Р°РЅ. Р”РѕР»Рі Р±СѓРґРµС‚ СЃРїРёСЃР°РЅ РїСЂРё РїРѕРєСѓРїРє РЅРѕРІРѕРіРѕ Р°Р±РѕРЅРµРјРµРЅС‚Р°."
+        message_text = f"\u0410\u0412\u0410\u041d\u0421\u041e\u0412\u042b\u0419 \u041f\u0420\u041e\u0425\u041e\u0414 \u043f\u043e\u0441\u043b\u0435 \u043e\u043a\u043e\u043d\u0447\u0430\u043d\u0438\u044f \u0430\u0431\u043e\u043d\u0435\u043c\u0435\u043d\u0442\u0430. \u041d\u0430\u043a\u043e\u043f\u043b\u0435\u043d\u043e: {advance['debt_days']} \u0434\u043d. / {advance['debt_lessons']} \u0437\u0430\u043d. \u0414\u043e\u043b\u0433 \u0431\u0443\u0434\u0435\u0442 \u0441\u043f\u0438\u0441\u0430\u043d \u043f\u0440\u0438 \u043f\u043e\u043a\u0443\u043f\u043a\u0435 \u043d\u043e\u0432\u043e\u0433\u043e \u0430\u0431\u043e\u043d\u0435\u043c\u0435\u043d\u0442\u0430."
     elif is_inside_session:
         visit_moscow = last_real_visit.replace(tzinfo=None) + timedelta(hours=3)
         session_end = visit_moscow + timedelta(minutes=timeout_minutes)
