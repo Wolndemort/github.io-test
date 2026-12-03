@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 
 from aiogram import types
 from loguru import logger
-from sqlalchemy import select
+from sqlalchemy import desc, select
 
 from config import ADMIN_IDS
 from database.db import (
@@ -463,6 +463,83 @@ def _format_advance_debt_notice(club_name: str, students: list[Student]) -> str:
         "⚠️ Новый абонемент сначала погасит этот долг. Учитывайте это при продаже.",
     ])
     return "\n".join(lines)
+
+
+def advance_debt_reminder_cycle(first_visit_at: datetime | None, today) -> int | None:
+    """Return the due three-day reminder cycle, or ``None`` if not due yet."""
+    if not first_visit_at:
+        return None
+    value = first_visit_at
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+    first_day = value.astimezone(MOSCOW_TZ).date()
+    elapsed_days = (today - first_day).days
+    cycle = elapsed_days // 3
+    return cycle if cycle >= 1 else None
+
+
+async def _active_advance_start(session, student) -> datetime | None:
+    """Find the start of the active debt window, ignoring stale rows."""
+    debt_lessons = max(0, int(student.advance_debt_lessons or 0))
+    if not debt_lessons:
+        return None
+    rows = (await session.execute(
+        select(VisitLog.visited_at).where(
+            VisitLog.student_id == student.id,
+            VisitLog.club_id == student.club_id,
+            VisitLog.source == "advance",
+        ).order_by(desc(VisitLog.visited_at)).limit(debt_lessons)
+    )).scalars().all()
+    return min((value for value in rows if value), default=None)
+
+
+async def send_advance_debt_reminders() -> None:
+    """Remind each debtor's parents every three days until settlement."""
+    periods = reporting_periods()
+    today = periods["local_now"].date()
+    async with AsyncSessionLocal() as session:
+        clubs = (await session.execute(
+            select(Club).where(Club.subscription_expire_at >= periods["now"])
+        )).scalars().all()
+        for club in clubs:
+            settings = club.club_settings if isinstance(club.club_settings, dict) else {}
+            if not settings.get("features", {}).get("advance_debt_reminders", True):
+                continue
+            if not advance_config(settings)["enabled"] or not club.bot_token:
+                continue
+            bot = bots_dict.get(club.bot_token)
+            if not bot:
+                continue
+            debtors = list((await session.execute(
+                select(Student).where(
+                    Student.club_id == club.id,
+                    Student.advance_debt_lessons > 0,
+                ).order_by(Student.name.asc())
+            )).scalars().all())
+            for student in debtors:
+                first_visit = await _active_advance_start(session, student)
+                cycle = advance_debt_reminder_cycle(first_visit, today)
+                if cycle is None:
+                    continue
+                text = (
+                    f"⚠️ <b>Напоминание о долге за авансовые посещения</b>\n\n"
+                    f"Атлет: <b>{escape(student.name)}</b>\n"
+                    f"Текущий долг: <b>{int(student.advance_debt_lessons or 0)} посещ. / "
+                    f"{int(student.advance_debt_days or 0)} дн.</b>\n\n"
+                    "Долг будет погашен автоматически при покупке нового абонемента."
+                )
+                for parent_id in await get_student_parent_ids(student.id, session):
+                    notification_key = f"notify:advance-debt-reminder:{club.id}:{student.id}:{cycle}:{parent_id}"
+                    if not await _notification_once(notification_key, ttl=14 * 86400):
+                        continue
+                    try:
+                        await bot.send_message(chat_id=int(parent_id), text=text, parse_mode="HTML")
+                    except Exception as exc:
+                        await _notification_forget(notification_key)
+                        logger.warning(
+                            "Не удалось отправить напоминание о долге club=%s student=%s chat=%s: %s",
+                            club.id, student.id, parent_id, exc,
+                        )
 
 
 async def send_advance_debt_morning_notice() -> None:
