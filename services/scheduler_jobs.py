@@ -481,14 +481,15 @@ def advance_debt_reminder_cycle(first_visit_at: datetime | None, today) -> int |
 async def _active_advance_start(session, student) -> datetime | None:
     """Find the start of the active debt window, ignoring stale rows."""
     debt_lessons = max(0, int(student.advance_debt_lessons or 0))
-    if not debt_lessons:
+    debt_window_size = max(1, debt_lessons)
+    if not debt_lessons and not int(student.advance_debt_days or 0):
         return None
     rows = (await session.execute(
         select(VisitLog.visited_at).where(
             VisitLog.student_id == student.id,
             VisitLog.club_id == student.club_id,
             VisitLog.source == "advance",
-        ).order_by(desc(VisitLog.visited_at)).limit(debt_lessons)
+        ).order_by(desc(VisitLog.visited_at)).limit(debt_window_size)
     )).scalars().all()
     return min((value for value in rows if value), default=None)
 
@@ -513,7 +514,7 @@ async def send_advance_debt_reminders() -> None:
             debtors = list((await session.execute(
                 select(Student).where(
                     Student.club_id == club.id,
-                    Student.advance_debt_lessons > 0,
+                    (Student.advance_debt_lessons > 0) | (Student.advance_debt_days > 0),
                 ).order_by(Student.name.asc())
             )).scalars().all())
             for student in debtors:
