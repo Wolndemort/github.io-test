@@ -211,6 +211,13 @@ async def web_root():
     return RedirectResponse(url="/staff", status_code=307)
 
 
+@app.get("/staff", include_in_schema=False)
+async def staff_entry(request: Request):
+    """Compatibility entry for the deployed multi-club staff cabinet."""
+    query = str(request.url.query)
+    return RedirectResponse(url=f"/admin?{query}" if query else "/admin", status_code=307)
+
+
 app.include_router(router)
 app.include_router(webapp_views_router)
 app.include_router(admin_pages_router)
