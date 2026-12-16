@@ -65,8 +65,15 @@ async def receive_paid_freeze_days(message: types.Message, state: FSMContext):
         await state.clear()
         return await message.answer("Покупка заморозки сейчас недоступна.")
     total = round(price * days, 2)
-    await state.update_data(lesson_count=0, days_to_add=days, price=total,
-                           discipline_name="Заморозка абонемента", tariff_label=f"Заморозка на {days} дн.")
+    await state.update_data(
+        lesson_count=0,
+        days_to_add=days,
+        price=total,
+        sport_type="freeze",
+        payment_kind="FREEZE",
+        discipline_name="Заморозка абонемента",
+        tariff_label=f"Заморозка на {days} дн.",
+    )
     kb = types.InlineKeyboardMarkup(inline_keyboard=[
         [types.InlineKeyboardButton(text="💳 Оплатить картой", callback_data="pay_method_official")],
         [types.InlineKeyboardButton(text="↔️ СБП через YooKassa", callback_data="pay_method_sbp_yookassa")],
@@ -1013,7 +1020,9 @@ async def admin_confirm_payment(
         "yoga": "yoga"
     }
     is_paid_freeze = disc_shortcut == "frz"
-    target_discipline = shortcut_to_discipline.get(disc_shortcut)
+    # У платной заморозки нет спортивного направления: она относится
+    # непосредственно к выбранному атлету.
+    target_discipline = "freeze" if is_paid_freeze else shortcut_to_discipline.get(disc_shortcut)
     if not target_discipline:
         active_disciplines = [
             code
@@ -1039,8 +1048,13 @@ async def admin_confirm_payment(
         {},
     )
     selected_tariff_idx = next((i for i, tariff in enumerate(discipline_cfg.get("tariffs", [])) if tariff == selected_tariff), -1)
-    original_amount_kopecks = int(round(float(selected_tariff.get("price", 0) or 0) * 100))
-    discount = await active_discount(session, club.id, callback.from_user.id, "subscriptions", student_id, tariff=(target_discipline, selected_tariff_idx, selected_tariff))
+    if is_paid_freeze:
+        freeze_price_per_day = float((club_settings.get("limits", {}) or {}).get("freeze_price_per_day", 0) or 0)
+        original_amount_kopecks = int(round(freeze_price_per_day * days_to_add * 100))
+        discount = await active_discount(session, club.id, callback.from_user.id, "freeze", student_id)
+    else:
+        original_amount_kopecks = int(round(float(selected_tariff.get("price", 0) or 0) * 100))
+        discount = await active_discount(session, club.id, callback.from_user.id, "subscriptions", student_id, tariff=(target_discipline, selected_tariff_idx, selected_tariff))
     amount_kopecks, discount_amount_kopecks = apply_discount(original_amount_kopecks, discount)
 
     # 4. ЛОГИКА ЗАЧИСЛЕНИЯ абонемента в СУБД (Передаем дисциплину!)
@@ -1057,7 +1071,7 @@ async def admin_confirm_payment(
         discount_value=discount.value if discount else None,
         discount_amount_kopecks=discount_amount_kopecks or None,
         lesson_count=count, days_to_add=days_to_add, status="CONFIRMED",
-        type="CASH", discipline=target_discipline,
+        type="FREEZE_CASH" if is_paid_freeze else "CASH", discipline=target_discipline,
         provider_payment_id=f"CASH_SUB_{uuid.uuid4().hex[:16].upper()}",
     )
     session.add(cash_order)
