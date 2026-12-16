@@ -797,8 +797,10 @@ async def start_paid_freeze_days(callback: types.CallbackQuery, state: FSMContex
     await state.update_data(student_id=student_id, payment_kind="FREEZE", freeze_price_per_day=price)
     await state.set_state(PaymentStates.waiting_for_freeze_days)
     await callback.message.edit_text(
-        f"Введите количество дней заморозки (от 1 до 365).\n"
-        f"Цена: <b>{price} ₽ за день</b>", parse_mode="HTML")
+        f"❄️ <b>Покупка заморозки</b>\n\n"
+        f"Цена: <b>{price:g} ₽ за 1 день</b>\n\n"
+        f"Введите количество дней (от 1 до 365):",
+        parse_mode="HTML")
     await callback.answer()
 
 

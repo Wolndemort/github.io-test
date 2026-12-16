@@ -3,6 +3,9 @@ from pathlib import Path
 
 def test_bot_freeze_does_not_depend_on_a_sport_direction():
     source = Path("handlers/payments.py").read_text(encoding="utf-8")
+    ui = Path("handlers/user_option.py").read_text(encoding="utf-8")
+    assert 'freeze_price_per_day' in ui
+    assert 'Цена: <b>{price:g} ₽ за 1 день</b>' in ui
     assert 'payment_kind="FREEZE"' in source
     assert 'sport_type="freeze"' in source
     assert 'target_discipline = "freeze" if is_paid_freeze' in source
