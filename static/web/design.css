@@ -346,6 +346,8 @@ html, body { background: var(--web-bg); color: var(--web-ink); }
 .web-drawer { border-right-color: var(--web-line); }
 .web-drawer-links a[aria-current="page"] { background: var(--web-white); color: var(--web-black); }
 button { background: var(--web-white); color: var(--web-black); border-color: var(--web-white); }
+button { margin-block: 4px; }
+button + button { margin-left: 10px; }
 button[type="button"], button.secondary, .web-drawer-close { background: var(--web-black); color: var(--web-white); border-color: var(--web-white); }
 button:hover:not(:disabled) { filter: brightness(.9); }
 input, select, textarea { background: var(--web-black); color: var(--web-white); border-color: var(--web-line); }
@@ -363,3 +365,10 @@ input[type="checkbox"] { background: var(--web-black); border-color: var(--web-w
 input[type="checkbox"]:checked { background: var(--web-white); }
 input[type="checkbox"]:checked::after { border-color: var(--web-black); }
 .product-image, .product-image-empty { background: #242422; }
+.athlete-actions, .checkin-actions, .button-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.athlete-actions button + button, .checkin-actions button + button, .button-row button + button { margin-left: 0; }
+
+@media (max-width: 520px) {
+  .athlete-actions, .checkin-actions, .button-row { align-items: stretch; }
+  .athlete-actions button, .checkin-actions button, .button-row button { margin-left: 0; }
+}
