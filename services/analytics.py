@@ -432,6 +432,7 @@ def calculate_admin_dashboard(students_models: List[Any], visit_logs: Iterable[A
         "burning_passes": metrics["burning_passes"],
         "retention_rate": metrics["retention_rate"],
         "total_lessons_left": metrics["total_lessons_left"],
+        "discipline_counts": metrics["discipline_counts"],
         "expired_students": [_dashboard_student_row(s) for s in metrics["inactive_students"]],
         "inactive_students": [_dashboard_student_row(s) for s in metrics["inactive_students"]],
         "frozen_students": [_dashboard_student_row(s) for s in metrics["frozen_students"]],
