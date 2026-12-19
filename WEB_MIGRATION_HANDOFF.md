@@ -389,3 +389,19 @@ lists, discipline aggregation and revenue periods before moving to Athletes.
   and `git diff --check` pass.
 - This closes the Athletes visual pass after browser review. Next ordered area:
   subscriptions, tariffs, discounts and freezes. Production remains untouched.
+
+## Academy data clone checkpoint - 2026-12-19
+
+- Created a rollback backup of the previous staging database before the clone.
+- Restored the Academy of Martial Arts database into staging only: 3 clubs,
+  207 students, 11 subscriptions, 332 cart orders and 531 payment orders.
+- Preserved email, phone, subscription, tariff and payment-history data. Removed
+  Telegram bot tokens from staging so no production webhook can be intercepted.
+- Staging club `2` is `Академия Единоборств`; YooKassa settings are present for
+  the cloned clubs and staging `.env` already contains the required payment
+  variables. Secrets are not stored in git or printed to logs.
+- The production DB was read-only during this operation. Staging is healthy:
+  `/ready` 200, DB/Redis OK, `bots_active=0`.
+- A production migration merge revision was absent from the Web branch; because
+  the restored schema is already current, staging Alembic was stamped to the Web
+  head `b2c3d4e5f6g7` without altering production data.
