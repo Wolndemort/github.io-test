@@ -245,3 +245,10 @@ The staging-only client fixture was then seeded successfully through
 and the staging mail/native-auth flags are enabled. The script required a
 staging-only CRLF normalization for bash files after archive transfer; this
 does not alter the tracked source branch. API remained healthy after the seed.
+## Staging checkpoint — native email/client cabinet — 2026-12-19
+
+- Native email login was localized: email entry, code confirmation, success and error messages are now Russian.
+- Browser smoke testing exposed staging schema drift: the ORM selected `students.created_at`, but the upgraded staging database did not have it.
+- Added migration `b2c3d4e5f6g7_reconcile_student_created_at`; it uses `IF NOT EXISTS` for the column and index and was applied during staging startup.
+- Staging deployment used an archive because `/root/speedycrm-staging` is an isolated non-git checkout. Production was not touched.
+- Verified after deploy: API healthy, `/ready` 200, DB ok, Redis ok, one bot active, clean startup logs.
