@@ -33,6 +33,31 @@ git status --short
 Never use `git reset --hard`, `git clean` or a destructive checkout to remove
 user work. Use small commits on this branch and `apply_patch` for local edits.
 
+### Hard boundary for this migration
+
+During this phase the only allowed code location is:
+
+```text
+Local:  C:\Users\79615\PycharmProjects\aaaa
+Branch: web-migration/phase-0-auth
+Remote: /root/speedycrm-staging
+```
+
+The following are explicitly out of scope and must not be changed, rebuilt,
+merged into or reset:
+
+```text
+/root/github.io-test        CRM production
+master / main               protected branches
+ALTER                       separate product
+aemaykop                   separate product
+VPN and router              separate infrastructure
+```
+
+Every staging command must use `docker-compose.staging.yml` and the staging
+project directory. If a command does not visibly include the staging path or
+compose file, stop and verify it before execution.
+
 ## Test and release gates
 
 ```powershell
