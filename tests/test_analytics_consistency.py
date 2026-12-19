@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta
 from types import SimpleNamespace
 
-from services.analytics import calculate_admin_dashboard, calculate_daily_business_report, calculate_student_metrics, is_subscription_active
+from services.analytics import build_top_sales, calculate_admin_dashboard, calculate_daily_business_report, calculate_student_metrics, is_subscription_active
 
 
 def make_student(index, parent_id=None, balance=8, expire_date=None, frozen=0, last_visit=None):

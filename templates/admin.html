@@ -192,6 +192,21 @@
         <div class="value mt-5">🟢 Активных сейчас: {{ active_now_count }}</div>
     </div>
 
+    <div class="card mono-card">
+        <details>
+            <summary>❄️ Заморожено сейчас ({{ frozen_students|length }})</summary>
+            <div class="scroll-box" style="margin-top:10px;">
+                {% for student in frozen_students %}
+                <div class="list-item">
+                    <span><strong>{{ student.name }}</strong></span>
+                    <span class="muted-note">до {{ student.frozen_until.strftime('%d.%m.%Y') if student.frozen_until else 'дата не указана' }}</span>
+                </div>
+                {% else %}<div class="center-muted-text">Сейчас замороженных абонементов нет.</div>
+                {% endfor %}
+            </div>
+        </details>
+    </div>
+
     <!-- ❌ 7. НЕАКТИВНЫЕ АБОНЕМЕНТЫ -->
     <div class="card mono-card">
         <div class="label red-label">❌ Неактивные абонементы</div>

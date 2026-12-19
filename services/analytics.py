@@ -173,6 +173,85 @@ def calculate_revenue_periods(payments: Iterable[Any], now: datetime | None = No
     return {key: round(value / 100, 2) for key, value in totals.items()}
 
 
+def build_top_sales(
+    payment_orders: Iterable[Any],
+    cart_orders: Iterable[Any],
+    cart_items: Iterable[Any],
+    now: datetime | None = None,
+    limit: int = 5,
+) -> list[dict[str, Any]]:
+    """Rank actually sold positions by quantity and realized revenue.
+
+    This intentionally uses confirmed orders, never catalogue stock. The
+    window is a rolling 30 days and cart discounts are allocated proportionally
+    to line items so the displayed revenue matches the paid order total.
+    """
+    current = _utc_naive(now) or datetime.now(timezone.utc).replace(tzinfo=None)
+    cutoff = current - timedelta(days=30)
+    totals: dict[tuple[str, str], dict[str, Any]] = {}
+
+    def add(category: str, name: str, quantity: int, amount: int) -> None:
+        key = name.strip() or "Без названия"
+        row = totals.setdefault((category, key), {"category": category, "name": key, "quantity": 0, "amount_kopecks": 0})
+        row["quantity"] += max(1, int(quantity or 1))
+        row["amount_kopecks"] += max(0, int(amount or 0))
+
+    for order in payment_orders:
+        created_at = _utc_naive(getattr(order, "created_at", None))
+        if str(getattr(order, "status", "")) != "CONFIRMED" or not created_at or created_at < cutoff:
+            continue
+        if str(getattr(order, "type", "")).upper().startswith("FREEZE"):
+            name = f"Заморозка · {int(getattr(order, 'days_to_add', 0) or 0)} дн."
+        else:
+            discipline = str(getattr(order, "discipline", None) or "Абонемент")
+            lessons = int(getattr(order, "lesson_count", 0) or 0)
+            days = int(getattr(order, "days_to_add", 0) or 0)
+            name = f"Абонемент · {discipline} · {lessons} занятий / {days} дн."
+        add("subscriptions", name, 1, getattr(order, "amount_kopecks", 0))
+
+    orders_by_id = {
+        getattr(order, "id", None): order
+        for order in cart_orders
+        if str(getattr(order, "status", "")) == "CONFIRMED"
+        and (created_at := _utc_naive(getattr(order, "created_at", None)))
+        and created_at >= cutoff
+    }
+    items_by_order: dict[str, list[Any]] = {}
+    for item in cart_items:
+        if getattr(item, "cart_order_id", None) in orders_by_id:
+            items_by_order.setdefault(item.cart_order_id, []).append(item)
+    for order_id, items in items_by_order.items():
+        order = orders_by_id[order_id]
+        raw_total = sum(int(getattr(item, "unit_price_kopecks", 0) or 0) * max(1, int(getattr(item, "quantity", 1) or 1)) for item in items)
+        allocated = 0
+        for index, item in enumerate(items):
+            quantity = max(1, int(getattr(item, "quantity", 1) or 1))
+            raw_line = int(getattr(item, "unit_price_kopecks", 0) or 0) * quantity
+            if index == len(items) - 1:
+                line_amount = int(getattr(order, "amount_kopecks", 0) or 0) - allocated
+            elif raw_total > 0:
+                line_amount = int(int(getattr(order, "amount_kopecks", 0) or 0) * raw_line / raw_total)
+            else:
+                line_amount = 0
+            allocated += line_amount
+            category = "products" if str(getattr(item, "item_type", "")).lower() == "product" else "subscriptions"
+            add(category, str(getattr(item, "title", None) or "Продажа"), quantity, line_amount)
+
+    result = []
+    for row in sorted(totals.values(), key=lambda item: (-item["quantity"], -item["amount_kopecks"], item["name"]))[:max(1, limit)]:
+        result.append({**row, "amount": round(row["amount_kopecks"] / 100, 2)})
+    return result
+
+
+def build_sales_breakdown(payment_orders, cart_orders, cart_items, now=None, limit: int = 5):
+    """Return separate top lists for sold products and subscriptions."""
+    rows = build_top_sales(payment_orders, cart_orders, cart_items, now=now, limit=10_000)
+    return {
+        "products": [row for row in rows if row["category"] == "products"][:max(1, limit)],
+        "subscriptions": [row for row in rows if row["category"] == "subscriptions"][:max(1, limit)],
+    }
+
+
 def _legacy_calculate_projected_renewal_revenue(
     students_models: Iterable[Any],
     visit_logs: Iterable[Any] | None = None,
@@ -572,6 +651,9 @@ def generate_students_excel(students_models: List[Any]) -> io.BytesIO:
 
 def _dashboard_student_row(student: Any) -> dict[str, Any]:
     expire_date = subscription_expire_at_end_of_day(getattr(student, "expire_date", None))
+    frozen_at = _utc_naive(getattr(student, "frozen_at", None))
+    frozen_days = int(getattr(student, "frozen_days", 0) or 0)
+    frozen_until = frozen_at + timedelta(days=frozen_days) if frozen_at and frozen_days > 0 else None
     balance = _balance(student)
     if balance <= 0 and not expire_date:
         reason = "нет занятий и срока"
@@ -587,6 +669,7 @@ def _dashboard_student_row(student: Any) -> dict[str, Any]:
         "expire_date": expire_date,
         "status_reason": reason,
         "is_frozen": bool(getattr(student, "is_frozen", 0)),
+        "frozen_until": frozen_until,
         "parent_id": getattr(student, "parent_id", None),
         "phone": getattr(student, "parent_phone", None),
     }

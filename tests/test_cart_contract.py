@@ -184,9 +184,10 @@ def test_statistics_top_payments_are_based_on_confirmed_payment_amounts_not_bala
     pages = Path("admin_module/admin_pages.py").read_text(encoding="utf-8")
     stats = Path("templates/stats.html").read_text(encoding="utf-8")
     assert "PaymentOrder.student_id" in pages
-    assert "payment_totals" in pages
-    assert '"amount": round(amount / 100, 2)' in pages
-    assert "student.amount" in stats
+    assert "top_cutoff = periods[\"now\"] - timedelta(days=30)" in pages
+    assert "build_sales_breakdown" in pages
+    assert "top_subscriptions" in stats
+    assert "top_products" in stats
 
 
 def test_cart_webhook_has_idempotent_confirmed_guard():

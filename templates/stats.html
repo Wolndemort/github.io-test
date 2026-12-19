@@ -239,28 +239,23 @@
         {% endif %}
     </div>
 
-    <!-- Топ оплат -->
+    <!-- Топ абонементов -->
     <div class="card mono-card">
-        <div class="label">🏆 Топ оплат</div>
-        {% for student in top_students %}
+        <div class="label">🥊 Топ абонементов · {{ top_sales_period|default('последние 30 дней') }}</div>
+        {% for sale in top_subscriptions %}
         <div class="list-item">
-            <span>{{ student.name }}</span>
-            <span>
-                <span style="font-weight: bold;">{{ '%.2f'|format(student.amount) }} ₽</span>
-                {% if student.parent_id %}
-                <button type="button" class="mono-action" style="display:inline-block;margin-left:8px;padding:6px 10px;text-decoration:none" onclick="openChat(event, {{ student.parent_id }})">💬 Чат</button>
-                {% endif %}
-            </span>
+            <span>{{ loop.index }}. {{ sale.name }}</span>
+            <span style="font-weight: bold;">{{ sale.quantity }} шт. · {{ '%.2f'|format(sale.amount) }} ₽</span>
         </div>
+        {% else %}<div class="empty-note">Подтверждённых продаж за последние 30 дней нет</div>
         {% endfor %}
     </div>
 
     <div class="card mono-card">
-        <div class="label">🛒 Что покупают чаще всего</div>
-        {% for product in top_products %}
-        <div class="list-item"><span>{{ product.name }}</span><span style="font-weight:bold;">{{ product.quantity }} шт. · {{ '%.2f'|format(product.amount) }} ₽</span></div>
-        {% else %}
-        <div class="empty-note">Покупок товаров за выбранный период нет</div>
+        <div class="label">🛒 Топ товаров · {{ top_sales_period|default('последние 30 дней') }}</div>
+        {% for sale in top_products %}
+        <div class="list-item"><span>{{ loop.index }}. {{ sale.name }}</span><span style="font-weight:bold;">{{ sale.quantity }} шт. · {{ '%.2f'|format(sale.amount) }} ₽</span></div>
+        {% else %}<div class="empty-note">Подтверждённых продаж товаров за последние 30 дней нет</div>
         {% endfor %}
     </div>
 

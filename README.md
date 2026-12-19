@@ -17,3 +17,14 @@ suite passed 400 tests. Production commit `c6ac644` is deployed; `gym-api` is
 healthy and Alembic reports `af2b3c4d5e6f (head)`. The previous server state is
 preserved in `backup/crm-notify-before-20261219`. No database or Redis volume
 was removed; ALTER, aemaykop and VPN remained running.
+
+## Statistics and owner dashboard checkpoint
+
+The next CRM change is prepared locally: the statistics page now calculates
+confirmed sales over a rolling 30-day window and separates sold products from
+subscriptions/freezes. Each row shows sold quantity and realized revenue;
+catalogue stock is never treated as a sale. The owner dashboard exposes a
+collapsed current-freezes list with each athlete and freeze end date.
+
+Targeted checks pass 8 tests and the full CRM suite passes 404 tests. This
+checkpoint is local until the production deploy is completed.
