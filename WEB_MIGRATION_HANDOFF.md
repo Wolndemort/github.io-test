@@ -1,0 +1,170 @@
+# Web migration handoff
+
+## Scope and isolation
+
+Work only in `web-migration/phase-0-auth` in:
+
+```text
+C:\Users\79615\PycharmProjects\aaaa
+```
+
+Do not merge this branch into `master`, `main`, `aaaa-master` or any CRM
+production branch until Telegram and native Web have feature parity and the
+release gate is explicitly accepted. Do not deploy it to `/root/github.io-test`,
+ALTER, aemaykop, VPN or any production service.
+
+The worktree already contained user changes when this file was created:
+
+```text
+database/db.py
+services/discounts.py
+tests/test_subscription_accumulation.py
+README.md (untracked)
+```
+
+Preserve them. Before every edit:
+
+```powershell
+Set-Location C:\Users\79615\PycharmProjects\aaaa
+git branch --show-current
+git status --short
+```
+
+Never use `git reset --hard`, `git clean` or a destructive checkout to remove
+user work. Use small commits on this branch and `apply_patch` for local edits.
+
+## Test and release gates
+
+```powershell
+.\venv\Scripts\python.exe -m pytest -q
+.\venv\Scripts\python.exe -m compileall -q .
+node --check static/web/client.js
+node --check static/web/components.js
+git diff --check
+```
+
+Run targeted contract tests after each scenario and the full suite before
+staging. Production is forbidden until auth, roles, payments, webhooks,
+idempotency, notifications, mobile flows and manual browser acceptance pass;
+staging `/health` and `/ready` return 200; logs are clean; and backup/restore
+plus rollback are rehearsed.
+
+## Isolated staging
+
+Staging is on the same server but uses separate containers, ports, networks and
+volumes:
+
+```text
+Server: 77.73.131.175
+Project: /root/speedycrm-staging
+API: speedycrm_staging_api, loopback 127.0.0.1:18000
+Nginx: speedycrm_staging_nginx, port 18443
+DB: speedycrm_staging_db
+Redis: speedycrm_staging_redis
+```
+
+SSH private key location (never commit or print it):
+
+```text
+C:\Users\79615\.ssh\alter_agent
+```
+
+```powershell
+ssh -i C:\Users\79615\.ssh\alter_agent -o IdentitiesOnly=yes root@77.73.131.175
+```
+
+Safe staging deployment:
+
+```bash
+cd /root/speedycrm-staging
+git status --short --branch
+git branch backup/web-migration-before-YYYYMMDD-HHMMSS
+git fetch origin web-migration/phase-0-auth
+git checkout web-migration/phase-0-auth
+git pull --ff-only origin web-migration/phase-0-auth
+docker compose -f docker-compose.staging.yml up -d --build
+docker compose -f docker-compose.staging.yml ps
+curl -fsS http://127.0.0.1:18000/ready
+docker compose -f docker-compose.staging.yml logs --since=10m api
+```
+
+Never run `docker compose down -v`. Do not reuse production DB/Redis volumes
+or copy production `.env` into staging. Staging has its own `.env`,
+`.staging-mail.env`, database and uploads volumes.
+
+## Tokens, secrets and live-test accounts
+
+Create secrets only locally or inside protected staging storage, never in Git,
+chat, logs or fixtures:
+
+```powershell
+python -c "import secrets; print(secrets.token_urlsafe(32))"
+openssl rand -hex 32
+```
+
+Use a dedicated staging bot token from BotFather, staging-only mail/API keys,
+`DB_PASSWORD`, Redis, cookie/signing, Turnstile and YooKassa test credentials.
+Rotate any secret that appears in output or a commit.
+
+Create live-test data only in staging with dedicated Telegram/email identities:
+
+```bash
+cd /root/speedycrm-staging
+./scripts/configure_staging_bot.sh
+./scripts/seed_staging_client.sh
+./scripts/staging_smoke.ps1
+```
+
+Never use real parent data or a real payment card. Use YooKassa test mode or
+manual requisites. Telegram `initData` must come from a real staging WebApp
+session; never forge it in a fixture.
+
+## Telegram → Web parity order
+
+Audit every item with its Telegram entry point, Web route/API, permission
+scope, mutation, notification recipients, test and manual acceptance result:
+
+1. Auth, recovery, roles and club scope.
+2. Client profile, linked athletes and student creation.
+3. Subscriptions, paid freeze, discounts, saved card and requisites.
+4. Payment confirmation, webhook idempotency and owner/staff/parent alerts.
+5. Schedule, booking, attendance, cancellation and visit deduction.
+6. QR, turnstile, cameras and staff check-in.
+7. Owner/manager dashboard, athletes, freezes, sales, stock and cash.
+8. Statistics, forecast, audit, broadcasts, legal documents and settings.
+9. Mobile navigation, accessibility and loading/error/empty states.
+
+Business logic must remain shared; do not create a second divergent payment or
+freeze implementation.
+
+## Current checkpoint
+
+Branch HEAD: `c3ee8b4` (`Fix Telegram paid freeze purchase flow`). The branch
+contains native auth and a broad WebApp migration. Existing status documents
+recorded `512 passed` and remaining gaps around table/dashboard UX, forecast
+acceptance and staff navigation; re-run the suite and manually verify those
+claims before release.
+
+Update this file after every 3–5 functional steps with test results, staging
+status, known gaps and the next safe action. Keep production status out except
+for an explicit “not deployed” statement.
+
+## Audit checkpoint — 2026-12-19
+
+The first parity pass confirmed that the migration branch has the broad Web
+surface already present: native auth, client cabinet, staff/owner pages,
+payments, freeze, schedule, check-in, shop, cash, statistics and settings.
+The branch contains approximately 87 Web routes and 182 test files.
+
+Fixed in this branch only: the generic Telegram `buy_*` callback no longer
+captures the dedicated `buy_freeze` callback before the paid-freeze handler.
+Targeted result: `tests/test_bot_freeze_purchase_contract.py` — `2 passed`.
+
+Next safe action: build the Telegram → Web parity matrix from entry points and
+routes, then validate each mutation and notification path in isolated staging.
+Production remains not deployed from this branch.
+
+Validation at this checkpoint: full pytest suite `548 passed`; targeted
+paid-freeze contract `2 passed`; project compileall excluding the legacy
+`venv` directory passed; Node checks for `static/web/client.js` and
+`static/web/components.js` passed; `git diff --check` passed.

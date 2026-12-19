@@ -86,7 +86,7 @@ async def show_sections(
         parse_mode="HTML"
     )
 
-@router.callback_query(F.data.startswith('buy_'))
+@router.callback_query(F.data.startswith('buy_') & (F.data != 'buy_freeze'))
 async def select_athlete_handler(
     callback: types.CallbackQuery,
     state: FSMContext,

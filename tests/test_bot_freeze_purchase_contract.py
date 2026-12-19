@@ -6,6 +6,7 @@ SOURCE = Path("handlers/payments.py").read_text(encoding="utf-8")
 
 def test_bot_paid_freeze_keeps_a_freeze_payment_kind_and_does_not_require_direction():
     receive = SOURCE[SOURCE.index("async def receive_paid_freeze_days"):SOURCE.index("@router.callback_query(F.data == 'choose_section')")]
+    assert "F.data.startswith('buy_') & (F.data != 'buy_freeze')" in SOURCE
     assert 'payment_kind="FREEZE"' in receive
     assert 'sport_type="freeze"' in receive
 
