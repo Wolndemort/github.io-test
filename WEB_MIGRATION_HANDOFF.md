@@ -325,3 +325,8 @@ fixture athlete. These are recorded as the first overview parity tasks.
   updated through shared selectors so later screens inherit the theme.
 - Deployed to isolated staging; `/ready` returns 200 with DB, Redis and one bot
   active. Production remains untouched.
+
+The dark-first theme was visually accepted in browser review. Global UI is now
+closed. The active parity screen is the owner Overview/cabinet: compare its
+Telegram counterpart, then verify metrics, frozen/expiring/no-subscription
+lists, discipline aggregation and revenue periods before moving to Athletes.
