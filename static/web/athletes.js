@@ -22,7 +22,12 @@
     el.querySelector('[data-invite]').onclick = async () => { try { const d = await request('/api/v1/staff/students/bulk/invitations', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({student_ids:[s.id], parent_slot:1, idempotency_key:crypto.randomUUID()})}); const item = d.invitations?.[0]; if (item?.url) await navigator.clipboard?.writeText(item.url); el.querySelector('[data-result]').textContent = item?.url ? 'Ссылка приглашения скопирована' : 'Ссылка не создана'; } catch (error) { el.querySelector('[data-result]').textContent = error.message || 'Ошибка приглашения'; } };
     renderDetails(el, s.id);
     const title = el.querySelector('.athlete-title');
-    const toggle = () => { const expanded = el.classList.toggle('is-expanded'); title.setAttribute('aria-expanded', String(expanded)); };
+    const toggle = () => {
+      const scrollX = window.scrollX, scrollY = window.scrollY;
+      const expanded = el.classList.toggle('is-expanded');
+      title.setAttribute('aria-expanded', String(expanded));
+      requestAnimationFrame(() => { window.scrollTo(scrollX, scrollY); requestAnimationFrame(() => window.scrollTo(scrollX, scrollY)); });
+    };
     title.setAttribute('role', 'button'); title.setAttribute('tabindex', '0'); title.setAttribute('aria-expanded', 'false');
     title.addEventListener('click', toggle); title.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggle(); } });
     return el;
