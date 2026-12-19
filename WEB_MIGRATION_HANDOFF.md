@@ -239,3 +239,9 @@ Next action: provision or verify a dedicated staging owner/client account,
 then run the browser parity matrix for client purchases, subscriptions,
 products, freeze, staff and cross-club isolation. Do not use production
 accounts or real cards.
+
+The staging-only client fixture was then seeded successfully through
+`scripts/seed_staging_client.sh`: user `990000001`, club 1, one test athlete,
+and the staging mail/native-auth flags are enabled. The script required a
+staging-only CRLF normalization for bash files after archive transfer; this
+does not alter the tracked source branch. API remained healthy after the seed.
