@@ -252,3 +252,35 @@ does not alter the tracked source branch. API remained healthy after the seed.
 - Added migration `b2c3d4e5f6g7_reconcile_student_created_at`; it uses `IF NOT EXISTS` for the column and index and was applied during staging startup.
 - Staging deployment used an archive because `/root/speedycrm-staging` is an isolated non-git checkout. Production was not touched.
 - Verified after deploy: API healthy, `/ready` 200, DB ok, Redis ok, one bot active, clean startup logs.
+
+## Web parity operating system — 2026-12-19
+
+We audit the migration screen by screen. For every screen the order is fixed:
+
+1. Compare the Telegram flow and visible information with the Web screen.
+2. Verify API response, club scope, permissions, mutation, database effect and notifications.
+3. Fix functional gaps immediately while the screen is open.
+4. Apply shared UI rules globally; page-specific CSS is only for real exceptions.
+5. Run targeted tests, browser smoke test on staging, and record the result here.
+
+The global UI pass covers the shell, navigation, typography, responsive grid,
+cards, tables, forms, buttons, loading/error/empty states and Russian copy. We
+do not polish isolated pages one by one before establishing these shared rules.
+
+Ordered audit:
+
+1. Owner overview: metrics, freezes, expiring/no-subscription lists,
+   disciplines and revenue.
+2. Athletes: list, search, card, create/edit, subscription and permissions.
+3. Subscriptions, tariffs, discounts and freeze purchase/application.
+4. Products, stock, sales, cash register and operations journal.
+5. Schedule, attendance, cancellation, QR/turnstile and alerts.
+6. Statistics, forecast, audit, settings and broadcasts/notifications.
+7. Client cabinet and two-club SaaS isolation.
+8. Desktop/iOS/Android acceptance and final release gates; production remains
+   forbidden until all parity gates pass.
+
+Current first-screen findings from staging: the overview works and is data-backed,
+but its layout/grid is raw; several hero labels remain English; revenue period
+keys need Russian labels; and the discipline summary returned no data despite a
+fixture athlete. These are recorded as the first overview parity tasks.
