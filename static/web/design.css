@@ -127,6 +127,14 @@ body { letter-spacing: -.01em; }
 .athlete-card details summary { cursor: pointer; font-weight: 700; }
 .athletes-filter { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: end; }
 .athlete-card { margin-top: 14px; }
+.athlete-card:not(.is-expanded) .athlete-grid,
+.athlete-card:not(.is-expanded) .athlete-actions,
+.athlete-card:not(.is-expanded) details { display: none; }
+.athlete-card .athlete-title { cursor: pointer; padding: 4px 0; }
+.athlete-card:not(.is-expanded) .athlete-title { min-height: 42px; align-items: center; }
+.athlete-card:not(.is-expanded) .athlete-title::after { content: "Открыть"; color: var(--web-muted); font-size: 12px; }
+.athlete-card.is-expanded .athlete-title::after { content: "Свернуть"; color: var(--web-muted); font-size: 12px; }
+#students [data-create] .athlete-card .athlete-grid { display: grid; }
 #students { background: transparent; border: 0; padding: 0; box-shadow: none; }
 #students > section.web-card { margin: 0; }
 .athlete-title { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
