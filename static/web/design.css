@@ -309,6 +309,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--web-black); box-
 #overview, #cabinet, #client-data { background: transparent; border: 0; box-shadow: none; padding: 0; }
 #overview > .web-card, #cabinet > .web-card, #client-data > .web-card { box-shadow: var(--web-shadow); }
 #overview > .web-grid { margin-bottom: 18px; }
+#overview > .web-grid + section,
+#cabinet > .web-grid + section,
+#client-data > .web-grid + section { margin-top: 20px; }
 .web-kpi-grid .web-card, #overview > .web-grid .web-card { min-height: 126px; }
 .web-value { font-size: clamp(34px, 4vw, 52px); }
 .web-table th { letter-spacing: .06em; }

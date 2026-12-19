@@ -22,6 +22,22 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 document.addEventListener("DOMContentLoaded", () => {
+  const brand = document.querySelector(".web-brand");
+  if (!brand) return;
+  const client = location.pathname.startsWith("/client/");
+  const endpoint = client ? "/api/v1/client/club/data" : "/api/v1/staff/settings/branding";
+  SpeedyCRMWeb.json(endpoint).then(data => {
+    const name = client ? data.club?.name : data.branding?.club_name;
+    if (typeof name === "string" && name.trim()) {
+      brand.textContent = name.trim();
+      brand.title = name.trim();
+    }
+  }).catch(() => {
+    // SpeedyCRM remains a safe platform fallback when club branding is unavailable.
+  });
+});
+
+document.addEventListener("DOMContentLoaded", () => {
   if (location.pathname === "/client/cabinet") {
     document.querySelectorAll(".web-kicker").forEach(node => { if (node.textContent.includes("Client / Cabinet")) node.textContent = "Клиент / Кабинет"; });
     document.querySelectorAll("h1").forEach(node => { if (node.textContent.includes("Your club")) node.innerHTML = "Ваш клуб,<br>всегда рядом."; });

@@ -376,3 +376,16 @@ lists, discipline aggregation and revenue periods before moving to Athletes.
   position across layout recalculation.
 - JavaScript syntax and diff checks pass. Staging redeployed with `/ready` 200;
   production remains untouched.
+
+## Club branding and dashboard spacing checkpoint - 2026-12-19
+
+- Added shared navigation branding refresh: client pages read the scoped club
+  name from `/api/v1/client/club/data`, staff pages read it from the scoped
+  branding endpoint. `SpeedyCRM` remains the safe fallback if branding cannot
+  be loaded.
+- Added shared vertical separation between KPI grids and the following dashboard
+  section for Overview, the client cabinet and client data screens.
+- Targeted validation: 8 tests passed; `node --check static/web/components.js`
+  and `git diff --check` pass.
+- This closes the Athletes visual pass after browser review. Next ordered area:
+  subscriptions, tariffs, discounts and freezes. Production remains untouched.
