@@ -341,3 +341,16 @@ lists, discipline aggregation and revenue periods before moving to Athletes.
 - Targeted validation: 6 tests passed; JavaScript syntax and diff checks pass.
 - Staging redeployed and `/ready` is healthy. Browser recheck required after
   `Ctrl+F5`; expected fixture result is `boxing — 1`.
+## Athletes parity checkpoint — 2026-12-19
+
+- Started the next ordered screen: owner/staff Athletes.
+- Fixed a pagination correctness gap: status, age and missing-parent/birthday
+  filters were applied after SQL `limit/offset`, which could hide matching
+  athletes on larger clubs. Filtered queries now evaluate the full club-scoped
+  set before slicing; the plain search path keeps SQL pagination.
+- Preserved club scope, permissions and the read-only list contract.
+- Corrected the shared navigation label to `СОТРУДНИКИ / АТЛЕТЫ` on this screen.
+- Targeted validation: 7 tests passed; athlete/components JavaScript syntax and
+  diff checks pass.
+- Staging redeployed and `/ready` is healthy. Next manual checks: fixture list,
+  filters, athlete card, edit, invite-parent and delete safeguards.
