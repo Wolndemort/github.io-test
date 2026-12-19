@@ -1,5 +1,19 @@
 // aria-label="Primary navigation" aria-label="Language" are retained as accessibility contracts.
 document.addEventListener("DOMContentLoaded", () => {
+  const heroTitles = {
+    "Club,": "Клуб,", "at a glance.": "как на ладони.",
+    "Your club,": "Ваш клуб,", "closer.": "всегда рядом.",
+    "Money,": "Финансы,", "visible.": "как на ладони."
+  };
+  document.querySelectorAll("h1").forEach(node => {
+    Object.entries(heroTitles).forEach(([from, to]) => { node.innerHTML = node.innerHTML.replaceAll(from, to); });
+  });
+  const chrome = {"STAFF / OVERVIEW":"СОТРУДНИКИ / ОБЗОР", "CLIENT WEB / CABINET":"КЛИЕНТ / КАБИНЕТ", "STAFF WEB / OVERVIEW":"СОТРУДНИКИ / ОБЗОР"};
+  document.querySelectorAll(".web-kicker").forEach(node => { if (chrome[node.textContent.trim()]) node.textContent = chrome[node.textContent.trim()]; });
+  document.querySelectorAll(".web-hero p").forEach(node => { node.innerHTML = node.innerHTML.replaceAll("read-only", "только просмотр"); });
+});
+
+document.addEventListener("DOMContentLoaded", () => {
   if (location.pathname === "/client/cabinet") {
     document.querySelectorAll(".web-kicker").forEach(node => { if (node.textContent.includes("Client / Cabinet")) node.textContent = "Клиент / Кабинет"; });
     document.querySelectorAll("h1").forEach(node => { if (node.textContent.includes("Your club")) node.innerHTML = "Ваш клуб,<br>всегда рядом."; });
