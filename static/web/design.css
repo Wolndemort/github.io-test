@@ -309,3 +309,49 @@ input:focus, select:focus, textarea:focus { border-color: var(--web-black); box-
   .web-hero { min-height: 240px; padding: 26px 20px; }
   .web-hero h1 { font-size: clamp(38px, 12vw, 58px); }
 }
+
+/* Dark-first product theme: black foundation, white contrast, grey utility. */
+:root {
+  --web-bg: #111111;
+  --web-surface: #111111;
+  --web-ink: #ffffff;
+  --web-muted: #a7a7a1;
+  --web-line: #3c3c39;
+  --web-black: #111111;
+  --web-white: #ffffff;
+  --web-grey: #a7a7a1;
+  --web-grey-light: #3c3c39;
+  --web-shadow: 0 16px 36px rgba(0, 0, 0, .28);
+}
+
+html, body { background: var(--web-bg); color: var(--web-ink); }
+.web-brand, .web-links a, .web-container a, .web-card a, .web-hero a { color: var(--web-ink); }
+.web-hero { background: var(--web-white); color: var(--web-black); }
+.web-hero p { color: #555550; }
+.web-card { background: var(--web-surface); color: var(--web-ink); border-color: var(--web-line); }
+.web-kicker, .web-breadcrumb, .web-status, .web-empty, label { color: var(--web-muted); }
+.web-nav-menu summary, .web-menu summary { background: var(--web-white); color: var(--web-black); border-color: var(--web-white); }
+.web-nav-menu[open] summary, .web-menu[open] summary { background: var(--web-black); color: var(--web-white); border-color: var(--web-white); }
+.web-nav-menu-panel, .web-menu-panel, .web-drawer { background: var(--web-black); color: var(--web-white); border-color: var(--web-line); }
+.web-nav-menu-panel a, .web-menu-panel a, .web-drawer-links a { color: var(--web-white); }
+.web-nav-menu-panel a:hover, .web-nav-menu-panel a:focus-visible, .web-menu-panel a:hover, .web-drawer-links a:hover { background: #2a2a28; }
+.web-drawer { border-right-color: var(--web-line); }
+.web-drawer-links a[aria-current="page"] { background: var(--web-white); color: var(--web-black); }
+button { background: var(--web-white); color: var(--web-black); border-color: var(--web-white); }
+button[type="button"], button.secondary, .web-drawer-close { background: var(--web-black); color: var(--web-white); border-color: var(--web-white); }
+button:hover:not(:disabled) { filter: brightness(.9); }
+input, select, textarea { background: var(--web-black); color: var(--web-white); border-color: var(--web-line); }
+input::placeholder, textarea::placeholder { color: var(--web-muted); }
+input:focus, select:focus, textarea:focus { border-color: var(--web-white); box-shadow: 0 0 0 3px rgba(255,255,255,.16); }
+.web-table th, .web-table td { border-color: var(--web-line); }
+.web-table th { color: var(--web-muted); }
+.web-table tbody tr:hover { background: #1d1d1b; }
+.web-long-list, .athlete-card details, .web-tabs details { border-color: var(--web-line); }
+.web-search-results { background: var(--web-black); border-color: var(--web-line); }
+.web-search-results a:hover { background: #2a2a28; }
+.web-live-row, .web-definition-list dt, .web-definition-list dd { border-color: var(--web-line); }
+.web-error { color: #ffffff; background: #2a2020; border-color: #765252; }
+input[type="checkbox"] { background: var(--web-black); border-color: var(--web-white); }
+input[type="checkbox"]:checked { background: var(--web-white); }
+input[type="checkbox"]:checked::after { border-color: var(--web-black); }
+.product-image, .product-image-empty { background: #242422; }
