@@ -417,3 +417,15 @@ lists, discipline aggregation and revenue periods before moving to Athletes.
 - The next acceptance path is real Web payment flow on this cloned data:
   tariff selection, order creation, YooKassa intent/callback, subscription
   balance/expiry update, then freeze and renewal checks.
+
+## Imported owner session and Web schema checkpoint - 2026-12-19
+
+- Diagnosed the zero-valued Overview screenshot: the browser held a stale
+  owner session with `club_id=1`, while the Academy owner belongs to `club_id=2`.
+- Revoked that staging-only session and assigned the existing staging owner
+  alias `omarovadam405+owner@gmail.com` to the Academy owner for native email
+  login. Production sessions and Redis were untouched.
+- Added and deployed idempotent migration `c3d4e5f6g7` to reconcile missing Web
+  auth schema on imported databases (`users.email` and WebAuthn indexes/table).
+- Staging is healthy after deployment: Web head `c3d4e5f6g7`, `/ready` 200,
+  DB/Redis OK, `bots_active=0`.
