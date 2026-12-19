@@ -438,3 +438,20 @@ lists, discipline aggregation and revenue periods before moving to Athletes.
   for rate limits, temporary mail outages and generic send failures. The request
   button is disabled for five minutes after a rate-limit response.
 - Deployed to staging; `/ready` returns 200. Production remains untouched.
+
+## Parallel owner/client acceptance workflow - 2026-12-19
+
+- The staging acceptance workflow uses two simultaneous Web sessions for the
+  same Academy club (`club_id=2`): owner/staff in one browser profile and a
+  client/parent in a second profile or incognito window.
+- Owner test login: `omarovadam405@gmail.com`; client test login:
+  `omarovadam405+client@gmail.com`. Both aliases deliver to the same Gmail
+  inbox; OTP rate limits still apply per email/IP.
+- The client fixture is parent `384060602` (`Nikolay Nikolay`) with three
+  linked athletes: `Рябцев Дмитрий`, `Рябцев Николай`, `Рябцев Михаил`.
+- Acceptance sequence: owner config/data check → client cabinet → schedule →
+  tariff/subscription purchase → YooKassa payment → balance/expiry update →
+  freeze/unfreeze → notifications and promotions → owner-side verification.
+- Do not merge this database into production. After Web parity is accepted,
+  synchronize code/migrations and perform a separately approved production data
+  cutover. Production remains untouched during staging acceptance.
