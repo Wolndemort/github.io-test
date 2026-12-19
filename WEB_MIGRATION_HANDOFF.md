@@ -330,3 +330,14 @@ The dark-first theme was visually accepted in browser review. Global UI is now
 closed. The active parity screen is the owner Overview/cabinet: compare its
 Telegram counterpart, then verify metrics, frozen/expiring/no-subscription
 lists, discipline aggregation and revenue periods before moving to Athletes.
+
+## Overview parity checkpoint — 2026-12-19
+
+- Fixed a real data-contract gap: `calculate_student_metrics` produced
+  `discipline_counts`, but `calculate_admin_dashboard` omitted it from the Web
+  response. The Overview discipline table now receives the aggregation.
+- Added shared client-side localization for revenue period keys: `today`,
+  `week`, `month`, `all` → Russian labels.
+- Targeted validation: 6 tests passed; JavaScript syntax and diff checks pass.
+- Staging redeployed and `/ready` is healthy. Browser recheck required after
+  `Ctrl+F5`; expected fixture result is `boxing — 1`.
