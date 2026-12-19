@@ -4,6 +4,7 @@ from datetime import datetime
 from html import escape
 
 from aiogram import Bot
+from loguru import logger
 from sqlalchemy import select
 
 from database.db import Club, ClubStaff, User
@@ -98,8 +99,26 @@ async def notify_product_staff(bot: Bot, club: Club, session, text: str) -> None
                 parse_mode="HTML",
                 disable_notification=False,
             )
-        except Exception:
-            continue
+        except Exception as exc:
+            logger.warning("Не удалось отправить уведомление staff chat=%s club=%s: %s", telegram_id, club.id, exc)
+
+
+async def notify_payment_staff(bot: Bot, club: Club, session, text: str) -> None:
+    """Deliver a payment alert to the owner and active sales staff."""
+    targets: set[int] = {int(club.owner_id)} if club.owner_id else set()
+    rows = (await session.execute(
+        select(ClubStaff).where(
+            ClubStaff.club_id == club.id,
+            ClubStaff.is_active.is_(True),
+            ClubStaff.role.in_(("manager", "cashier")),
+        )
+    )).scalars().all()
+    targets.update(int(row.telegram_id) for row in rows if row.telegram_id)
+    for telegram_id in sorted(targets):
+        try:
+            await bot.send_message(chat_id=telegram_id, text=text, parse_mode="HTML", disable_notification=False)
+        except Exception as exc:
+            logger.warning("Не удалось отправить payment alert chat=%s club=%s: %s", telegram_id, club.id, exc)
 
 
 async def notify_stock_reminders(bot: Bot, club: Club, session, text: str) -> None:

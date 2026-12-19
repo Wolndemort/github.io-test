@@ -107,6 +107,22 @@ def test_payment_webhook_uses_verified_payment_method_data():
     assert 'payment_method = object_data.get("payment_method")' not in source
 
 
+def test_payment_alerts_reach_owner_and_active_manager_or_cashier():
+    notifications = (ROOT / "services/order_notifications.py").read_text(encoding="utf-8")
+    webhook = (ROOT / "admin_module/payments_webhook.py").read_text(encoding="utf-8")
+    manual = (ROOT / "handlers/manual_payment_review.py").read_text(encoding="utf-8")
+    assert "async def notify_payment_staff" in notifications
+    assert 'ClubStaff.role.in_(("manager", "cashier"))' in notifications
+    assert "notify_payment_staff" in webhook
+    assert "notify_payment_staff" in manual
+
+
+def test_cancelled_visit_logs_failed_client_delivery():
+    source = (ROOT / "admin_module/admin_pages.py").read_text(encoding="utf-8")
+    assert "Не удалось уведомить получателя об отмене занятия" in source
+    assert "telegram_call" in source
+
+
 def test_client_subscription_flow_supports_secondary_parent_links():
     source = (ROOT / "admin_module/webapp_client_cabinet.py").read_text(encoding="utf-8")
     start = source.index('@router.get("/webapp/client-cabinet/buy-subscription"')

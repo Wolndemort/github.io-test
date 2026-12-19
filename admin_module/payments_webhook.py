@@ -23,6 +23,7 @@ from services.order_notifications import (
     build_staff_alert_text,
     format_order_items,
     notify_advance_debt_settlement,
+    notify_payment_staff,
     notify_product_staff,
     resolve_user_label,
 )
@@ -169,8 +170,7 @@ async def yookassa_webhook(request: Request, session: AsyncSession = Depends(get
         )
         try:
             bot = Bot(club.bot_token)
-            if club.owner_id:
-                await bot.send_message(club.owner_id, notice, parse_mode="HTML")
+            await notify_payment_staff(bot, club, session, notice)
             if barista_alert:
                 await notify_product_staff(bot, club, session, barista_alert)
             if cart.user_id:
@@ -262,7 +262,7 @@ async def yookassa_webhook(request: Request, session: AsyncSession = Depends(get
             settlement_notice = advance_settlement_notice(getattr(student_before, "_advance_settlement", None), abon_result[0] if abon_result else None)
         await session.commit()
         audit_event("yookassa_webhook_confirmed", club_id=order.club_id, order_id=order.id, student_id=order.student_id, amount_kopecks=order.amount_kopecks, order_type=order.type)
-        if club and club.owner_id:
+        if club:
             try:
                 frozen_student = await session.get(Student, order.student_id)
                 payer_label = await resolve_user_label(session, order.user_id, empty_label="Не указан")
@@ -270,8 +270,8 @@ async def yookassa_webhook(request: Request, session: AsyncSession = Depends(get
                     payer_label = f"{payer_label}\n{advance_warning}"
                 bot = Bot(club.bot_token)
                 is_freeze = order.type.startswith("FREEZE")
-                await bot.send_message(
-                    club.owner_id,
+                await notify_payment_staff(
+                    bot, club, session,
                     (
                         ("❄️ <b>Клиент купил заморозку</b>" if is_freeze else "✅ <b>Новая оплата абонемента</b>") + "\n\n"
                         f"Плательщик: {payer_label}\n"
@@ -280,7 +280,6 @@ async def yookassa_webhook(request: Request, session: AsyncSession = Depends(get
                         + (f"Срок: <b>{order.days_to_add} дн.</b>\n" if is_freeze else f"Занятий: <b>{order.lesson_count}</b>\n")
                         + f"Дата окончания: <b>{frozen_student.expire_date.strftime('%d.%m.%Y') if frozen_student and frozen_student.expire_date else '—'}</b>"
                     ),
-                    parse_mode="HTML",
                 )
                 if settlement_notice:
                     await notify_advance_debt_settlement(bot, club, session, order.student_id, settlement_notice)

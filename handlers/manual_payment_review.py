@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from database.db import PaymentOrder, CartOrder, CartItem, ClubProduct, Student, add_abon, purchase_student_freeze
 from services.audit import audit_event
-from services.order_notifications import build_owner_receipt_text, format_order_items, notify_advance_debt_settlement, resolve_user_label
+from services.order_notifications import build_owner_receipt_text, format_order_items, notify_advance_debt_settlement, notify_payment_staff, resolve_user_label
 from services.advance_visits import advance_purchase_warning, advance_settlement_notice
 
 router = Router()
@@ -80,6 +80,7 @@ async def manual_order_confirm(callback: types.CallbackQuery, session: AsyncSess
         )
         if settlement_notice:
             owner_text += "\n\n" + settlement_notice
+        await notify_payment_staff(bot, club, session, owner_text)
         user_text = owner_text.replace("Ручная оплата подтверждена", "Оплата подтверждена")
         if advance_warning:
             user_text += "\n\n" + advance_warning
@@ -120,6 +121,7 @@ async def manual_order_confirm(callback: types.CallbackQuery, session: AsyncSess
             amount_kopecks=order.amount_kopecks,
             extra_lines=["Способ: <b>Реквизиты</b>"],
         )
+        await notify_payment_staff(bot, club, session, owner_text)
         user_text = owner_text.replace("Ручная оплата подтверждена", "Оплата подтверждена")
         if order.user_id:
             if settlement_events:

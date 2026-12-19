@@ -5,6 +5,7 @@ from html import escape
 from aiogram import Bot
 from fastapi import Depends, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, StreamingResponse
+from loguru import logger
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -201,8 +202,8 @@ async def cancel_active_visit(
             text = admin_text if club.owner_id and int(recipient_id) == int(club.owner_id) else client_text
             try:
                 await telegram_call(lambda recipient_id=recipient_id, text=text: bot.send_message(recipient_id, text, parse_mode="HTML"))
-            except Exception:
-                continue
+            except Exception as exc:
+                logger.warning("Не удалось уведомить получателя об отмене занятия chat=%s student=%s: %s", recipient_id, student_id, exc)
     finally:
         await bot.session.close()
     return {"ok": True, "student_id": student_id, "deleted_logs": len(deleted_logs)}
