@@ -429,3 +429,12 @@ lists, discipline aggregation and revenue periods before moving to Athletes.
   auth schema on imported databases (`users.email` and WebAuthn indexes/table).
 - Staging is healthy after deployment: Web head `c3d4e5f6g7`, `/ready` 200,
   DB/Redis OK, `bots_active=0`.
+
+## Native OTP fallback checkpoint - 2026-12-19
+
+- Diagnosed the missing-code report from staging logs: repeated clicks had
+  triggered the intended OTP rate limit (`429 rate_limited`), not a mail outage.
+- Cleared the staging-only rate-limit keys and added user-facing fallback text
+  for rate limits, temporary mail outages and generic send failures. The request
+  button is disabled for five minutes after a rate-limit response.
+- Deployed to staging; `/ready` returns 200. Production remains untouched.
