@@ -243,3 +243,50 @@ body:has(#revenue) .web-table, body:has(#operations) .web-table, body:has(#sales
   .web-hero h1 { font-size: 38px; }
   .web-card { padding: 14px; }
 }
+
+/* SpeedyCRM Web foundation: black, white and grey only. */
+:root {
+  --web-black: #111111;
+  --web-white: #ffffff;
+  --web-grey: #6b6b66;
+  --web-grey-light: #eeeeea;
+  --web-bg: var(--web-white);
+  --web-surface: var(--web-white);
+  --web-ink: var(--web-black);
+  --web-muted: var(--web-grey);
+  --web-line: var(--web-grey-light);
+  --web-radius: 16px;
+  --web-shadow: 0 12px 30px rgba(17, 17, 17, .06);
+}
+
+body { background: var(--web-white); color: var(--web-black); }
+.web-container { width: min(1280px, 100%); }
+.web-nav { margin-bottom: clamp(28px, 5vw, 56px); }
+.web-nav-menu summary, .web-menu summary { border-color: var(--web-black); background: var(--web-white); color: var(--web-black); }
+.web-nav-menu[open] summary, .web-menu[open] summary { background: var(--web-black); color: var(--web-white); }
+.web-nav-menu-panel, .web-menu-panel, .web-drawer { background: var(--web-white); border-color: var(--web-line); box-shadow: var(--web-shadow); }
+.web-nav-menu-panel a:hover, .web-nav-menu-panel a:focus-visible, .web-menu-panel a:hover, .web-drawer-links a:hover { background: var(--web-grey-light); }
+.web-hero { background: var(--web-black); color: var(--web-white); }
+.web-card { background: var(--web-white); border-color: var(--web-line); box-shadow: var(--web-shadow); }
+.web-grid { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); align-items: stretch; }
+.web-card h2, .web-card h3 { line-height: 1.2; }
+button { background: var(--web-black); color: var(--web-white); border-color: var(--web-black); }
+button[type="button"], button.secondary, .web-drawer-close { background: var(--web-white); color: var(--web-black); border-color: var(--web-black); }
+input, select, textarea { border-color: #c9c9c4; background: var(--web-white); }
+input:focus, select:focus, textarea:focus { border-color: var(--web-black); box-shadow: 0 0 0 3px rgba(17,17,17,.12); }
+.web-empty, .web-status, label, .web-kicker, .web-breadcrumb { color: var(--web-grey); }
+
+/* Prevent nested dashboard grids from collapsing the overview into narrow columns. */
+#overview, #revenue, #cash, #sales, #operations { display: block; }
+#overview > .web-grid, #cash > [data-cash-summary], #sales > [data-sales-summary] { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+#overview > .web-grid { margin-bottom: 16px; }
+#overview > .web-card, #overview > .stats-block { margin-top: 16px; }
+#overview > .web-card .web-table-wrap { overflow-x: auto; }
+.web-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.web-kpi-grid .web-card { min-height: 132px; }
+
+@media (max-width: 720px) {
+  .web-container { width: 100%; }
+  .web-grid, #overview > .web-grid, #cash > [data-cash-summary], #sales > [data-sales-summary] { grid-template-columns: 1fr; }
+  .web-hero h1 { letter-spacing: -.055em; }
+}
