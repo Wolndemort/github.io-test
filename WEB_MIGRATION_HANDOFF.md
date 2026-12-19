@@ -214,3 +214,28 @@ still required.
 The next audit must verify each “Present” row with a staging account and
 record HTTP result, database mutation, notification recipients and rollback
 result. Do not mark a row complete from a contract test alone.
+
+## Staging checkpoint — 2026-12-19
+
+The migration archive was copied only to `/root/speedycrm-staging`. A staging
+backup was created at `backups/pre-web-migration-20261219.tar.gz`; production
+was not touched.
+
+Staging is running at `https://staging.speedycrm.ru:18443`:
+
+- `/health`: 200;
+- `/ready`: 200 with DB and Redis healthy and one staging bot active;
+- API container: healthy;
+- unauthenticated `/auth/me`, `/client/*` and protected staff routes: 401;
+- staging data currently has 2 clubs, 111 athletes and 38 products.
+
+The staging database had an old multi-row Alembic state while the corresponding
+columns/tables already existed. After the staging backup, it was stamped to
+`a2b3c4d5e6f7` without dropping data. The migration branch also removed an
+incompatible Sentry SDK option that prevented startup when staging Sentry DSN
+was configured. API startup is now clean.
+
+Next action: provision or verify a dedicated staging owner/client account,
+then run the browser parity matrix for client purchases, subscriptions,
+products, freeze, staff and cross-club isolation. Do not use production
+accounts or real cards.
