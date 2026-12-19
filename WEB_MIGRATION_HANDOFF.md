@@ -298,3 +298,17 @@ fixture athlete. These are recorded as the first overview parity tasks.
   DB, Redis and one staging bot active.
 - Next screen: owner Overview parity and data correctness before page-specific
   styling.
+
+## Global UI refinement checkpoint — 2026-12-19
+
+- Continued the global-only pass after browser review showed the first token
+  change was visually too subtle.
+- Reduced hero height and heading scale, tightened shell spacing, removed the
+  extra visual container around dashboard roots, and normalized KPI card sizing.
+- Added shared hero/kicker localization for the recurring English Overview and
+  client cabinet labels; page-specific functional work remains paused until the
+  shell is accepted.
+- `node --check static/web/components.js` and `git diff --check` pass.
+- Deployed to isolated staging; `/ready` returns 200 with DB, Redis and one bot
+  active. Awaiting browser Ctrl+F5 confirmation before closing the global UI
+  step.
