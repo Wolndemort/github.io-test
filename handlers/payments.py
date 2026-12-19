@@ -1,9 +1,10 @@
 from datetime import date
+from html import escape
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from services.yookassa_client import YooKassaClient
 import uuid
 from config import PROXY_URL
-from database.db import PaymentOrder, User, StudentParent
+from database.db import PaymentOrder, User, StudentParent, get_student_parent_ids
 from sqlalchemy import select, and_, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from loguru import logger
@@ -17,7 +18,7 @@ from handlers.states import PaymentStates
 from redis.asyncio import Redis
 from services.abuse_guard import rate_limit, audit_block
 from services.audit import audit_event
-from services.order_notifications import build_owner_receipt_text, format_order_items, notify_advance_debt_settlement, resolve_user_label
+from services.order_notifications import build_owner_receipt_text, format_order_items, notify_advance_debt_settlement, notify_payment_staff, resolve_user_label
 from services.advance_visits import advance_purchase_warning, advance_settlement_notice
 from services.payment_requisites import get_payment_info_text
 from services.availability import payment_availability
@@ -60,15 +61,16 @@ async def receive_paid_freeze_days(message: types.Message, state: FSMContext):
     if not 1 <= days <= 365:
         return await message.answer("Количество дней должно быть от 1 до 365.")
     data = await state.get_data()
-    price = float(data.get("freeze_price_per_day", 0))
+    price = float(data.get("freeze_price_per_day", 0) or 0)
     if price <= 0:
         await state.clear()
         return await message.answer("Покупка заморозки сейчас недоступна.")
-    total = round(price * days, 2)
+    total_kopecks = int(round(price * days * 100))
+    total = total_kopecks / 100
     await state.update_data(
         lesson_count=0,
         days_to_add=days,
-        price=total,
+        price=total_kopecks / 100,
         sport_type="freeze",
         payment_kind="FREEZE",
         discipline_name="Заморозка абонемента",
@@ -110,7 +112,7 @@ async def show_sections(
         parse_mode="HTML"
     )
 
-@router.callback_query(F.data.startswith('buy_'))
+@router.callback_query(F.data.startswith('buy_') & (F.data != 'buy_freeze'))
 async def select_athlete_handler(
     callback: types.CallbackQuery,
     state: FSMContext,
@@ -509,8 +511,8 @@ async def process_one_click_payment(callback: types.CallbackQuery, state: FSMCon
             desc = "БЕЗЛИМИТ" if data['lesson_count'] == 999 else f"{data['lesson_count']} зан."
 
             # Достаем понятное человеку название секции для UI
-            human_disc = (club.club_settings or {}).get("disciplines", {}).get(str(sport_type).lower(), {}).get("name",
-                                                                                                              sport_type)
+            human_disc = ("Заморозка абонемента" if payment_kind == "FREEZE" else
+                          (club.club_settings or {}).get("disciplines", {}).get(str(sport_type).lower(), {}).get("name", sport_type))
 
             await callback.message.edit_text(
                 f"⚡️ <b>Оплата успешно проведена в 1 клик!</b>\n\n"
@@ -842,6 +844,27 @@ async def process_official_card_payment(
                             await notify_advance_debt_settlement(
                                 callback.bot, club, session, student_id, settlement_notice,
                                 exclude_ids={int(callback.from_user.id)},
+                            )
+                if payment_kind == "FREEZE":
+                    # Saved-card charges are confirmed here, without a webhook;
+                    # send the same owner/staff and parent alerts as the webhook.
+                    paid_student = await session.get(Student, student_id)
+                    payer_label = await resolve_user_label(session, user_id, empty_label="Не указан")
+                    alert_text = (
+                        "❄️ <b>Клиент купил заморозку</b>\n\n"
+                        f"Плательщик: {payer_label}\n"
+                        f"Атлет: <b>{escape(paid_student.name if paid_student else str(student_id))}</b>\n"
+                        f"Сумма: <b>{amount_kopecks / 100:.2f} ₽</b>\n"
+                        f"Срок: <b>{days_to_add} дн.</b>\n"
+                        f"Дата окончания: <b>{new_expire}</b>"
+                    )
+                    await notify_payment_staff(callback.bot, club, session, alert_text)
+                    for parent_id in await get_student_parent_ids(student_id, session):
+                        if int(parent_id) != int(user_id):
+                            await callback.bot.send_message(
+                                parent_id,
+                                f"❄️ <b>Заморозка оплачена</b>\n\nАтлет: <b>{escape(paid_student.name if paid_student else str(student_id))}</b>\nСрок заморозки: <b>{days_to_add} дн.</b>",
+                                parse_mode="HTML",
                             )
                 await state.clear()
                 return

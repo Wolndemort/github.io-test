@@ -24,7 +24,7 @@ from admin_module.schemas import (
 from admin_module.webapp_verify import verify_telegram_data
 from admin_module.webapp_shared import verify_webapp_admin, verify_webapp_admin_or_manager
 from config import PROXY_URL
-from database.db import Club, ClubStaff, PaymentOrder, CartOrder, CartItem, Student, StudentParent, Subscription, User, VisitLog, get_session, get_student_parent_ids, process_student_freeze
+from database.db import Club, ClubStaff, PaymentOrder, CartOrder, CartItem, Student, StudentParent, Subscription, User, VisitLog, get_session, get_student_parent_ids, process_student_freeze, purchase_student_freeze
 from services.audit import audit_event
 from services.abuse_guard import rate_limit, audit_block
 from services.yookassa_client import YooKassaClient
@@ -1437,13 +1437,8 @@ async def webapp_buy_freeze_submit(payload: WebAppActionPayload, request: Reques
         if payment_data.get("Success") and payment_data.get("Status") == "succeeded":
             order.status = "CONFIRMED"
             order.provider_payment_id = payment_data.get("PaymentId")
-            new_expire = await process_student_freeze(
-                student_id=student.id,
-                club_id=club.id,
-                club_settings=club.club_settings or {},
-                session=db,
-                days=days,
-            )
+            paid_freeze_result = await purchase_student_freeze(student.id, club.id, days, db)
+            new_expire = paid_freeze_result[0] if paid_freeze_result else None
             await db.commit()
             if new_expire and new_expire != "disabled":
                 audit_event("webapp_freeze_checkout_created", club_id=club.id, user_id=int(tg_user.get("id", 0)), student_id=student.id, days=days, amount_kopecks=amount_kopecks)

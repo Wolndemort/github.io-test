@@ -29,3 +29,17 @@ collapsed current-freezes list with each athlete and freeze end date.
 Targeted checks pass 8 tests and the full CRM suite passes 404 tests.
 Production commit `25a53d2` is deployed; `gym-api` is healthy and `/ready`
 returned 200. The other CRM/ALTER/aemaykop/VPN services remained running.
+
+## Paid freeze checkout checkpoint — 2026-12-19
+
+Fixed the side-bot `buy_freeze` callback collision: it was intercepted by the
+generic sports purchase handler and could report that a discipline was
+unavailable. The bot now keeps the paid-freeze path independent from sports
+discipline settings, calculates `freeze_price_per_day × days` in kopecks, and
+stores a `FREEZE_*` order. WebApp direct saved-card charges use the same
+`purchase_student_freeze` business operation as the bot/webhook. Saved-card
+success now sends payment alerts to the owner, active manager/cashier staff,
+and the student's other parent account.
+
+Targeted validation: 7 tests passed; Python compilation passed. Full suite and
+production rollout remain release steps for this checkpoint.

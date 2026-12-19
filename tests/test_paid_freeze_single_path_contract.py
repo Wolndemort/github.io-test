@@ -11,6 +11,9 @@ def test_bot_freeze_does_not_depend_on_a_sport_direction():
     assert 'target_discipline = "freeze" if is_paid_freeze' in source
     assert '"freeze", student_id' in source
     assert 'type="FREEZE_CASH" if is_paid_freeze else "CASH"' in source
+    assert "F.data.startswith('buy_') & (F.data != 'buy_freeze')" in source
+    assert 'total_kopecks = int(round(price * days * 100))' in source
+    assert 'notify_payment_staff(callback.bot, club, session, alert_text)' in source
 
 
 def test_web_and_bot_online_orders_share_the_freeze_webhook_path():
@@ -22,3 +25,5 @@ def test_web_and_bot_online_orders_share_the_freeze_webhook_path():
     assert 'type="FREEZE_FIRST" if payment_kind == "FREEZE"' in bot
     assert 'order.type.startswith("FREEZE")' in webhook
     assert "purchase_student_freeze" in webhook
+    assert "paid_freeze_result = await purchase_student_freeze" in cabinet
+    assert "new_expire = paid_freeze_result[0] if paid_freeze_result else None" in cabinet
