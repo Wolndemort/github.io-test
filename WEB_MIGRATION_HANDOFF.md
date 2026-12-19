@@ -312,3 +312,16 @@ fixture athlete. These are recorded as the first overview parity tasks.
 - Deployed to isolated staging; `/ready` returns 200 with DB, Redis and one bot
   active. Awaiting browser Ctrl+F5 confirmation before closing the global UI
   step.
+
+## Dark-first theme checkpoint — 2026-12-19
+
+- Corrected the theme direction after browser review: the Web foundation is now
+  black-first rather than white-first.
+- Page background, surfaces and standard cards are black; primary text and
+  contrast controls are white; secondary text, borders and hints are grey.
+- Hero blocks and primary action buttons are white with black text, preserving
+  contrast and hierarchy.
+- Menus, drawers, inputs, tables, empty/error states and checkbox controls were
+  updated through shared selectors so later screens inherit the theme.
+- Deployed to isolated staging; `/ready` returns 200 with DB, Redis and one bot
+  active. Production remains untouched.
