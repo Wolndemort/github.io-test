@@ -1,5 +1,12 @@
 // aria-label="Primary navigation" aria-label="Language" are retained as accessibility contracts.
 document.addEventListener("DOMContentLoaded", () => {
+  if (location.pathname === "/client/cabinet") {
+    document.querySelectorAll(".web-kicker").forEach(node => { if (node.textContent.includes("Client / Cabinet")) node.textContent = "Клиент / Кабинет"; });
+    document.querySelectorAll("h1").forEach(node => { if (node.textContent.includes("Your club")) node.innerHTML = "Ваш клуб,<br>всегда рядом."; });
+  }
+});
+
+document.addEventListener("DOMContentLoaded", () => {
   if (location.pathname !== "/staff/freeze") return;
   const container = document.querySelector(".web-container");
   if (!container || container.querySelector(".staff-back-button")) return;
