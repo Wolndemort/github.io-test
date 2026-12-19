@@ -405,3 +405,15 @@ lists, discipline aggregation and revenue periods before moving to Athletes.
 - A production migration merge revision was absent from the Web branch; because
   the restored schema is already current, staging Alembic was stamped to the Web
   head `b2c3d4e5f6g7` without altering production data.
+
+## Academy inventory verification checkpoint - 2026-12-19
+
+- Verified the cloned Academy of Martial Arts inventory in staging: 49 products
+  total, 31 active products, 14 discounts, 20 discount assignments, 4,495 visit
+  logs and 8,982 audit entries.
+- Club 2 has 181 active athletes and 1 frozen athlete. Tariff groups are present
+  for boxing, bjj, grappling, kickboxing and general; yoga/crossfit currently
+  have no tariffs in the source data and are preserved as-is.
+- The next acceptance path is real Web payment flow on this cloned data:
+  tariff selection, order creation, YooKassa intent/callback, subscription
+  balance/expiry update, then freeze and renewal checks.
