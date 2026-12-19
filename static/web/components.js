@@ -1,5 +1,31 @@
 // aria-label="Primary navigation" aria-label="Language" are retained as accessibility contracts.
 document.addEventListener("DOMContentLoaded", () => {
+  if (location.pathname !== "/auth/native-login") return;
+  const result = document.querySelector("#native-result");
+  const submit = document.querySelector("#native-login button[type=submit]");
+  if (!result || !submit || window.__speedyNativeFetchWrapped) return;
+  window.__speedyNativeFetchWrapped = true;
+  const nativeFetch = window.fetch.bind(window);
+  window.fetch = async (...args) => {
+    const response = await nativeFetch(...args);
+    const url = String(args[0] || "");
+    if (url.includes("/auth/native/request") && !response.ok) {
+      const message = response.status === 429
+        ? "Слишком много попыток. Подождите 5 минут и попробуйте снова. Если письмо не пришло — проверьте папки «Спам» и «Промоакции»."
+        : response.status === 503
+          ? "Сервис отправки почты временно недоступен. Подождите пару минут и повторите попытку."
+          : "Не удалось отправить код. Проверьте email и повторите попытку позже.";
+      setTimeout(() => { result.textContent = message; }, 0);
+      if (response.status === 429) {
+        submit.disabled = true;
+        setTimeout(() => { submit.disabled = false; }, 5 * 60 * 1000);
+      }
+    }
+    return response;
+  };
+});
+
+document.addEventListener("DOMContentLoaded", () => {
   const heroTitles = {
     "Club,": "Клуб,", "at a glance.": "как на ладони.",
     "Your club,": "Ваш клуб,", "closer.": "всегда рядом.",
