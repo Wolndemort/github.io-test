@@ -333,19 +333,29 @@ async def students_data(
     age_min_value = _query_value(age_min); age_max_value = _query_value(age_max)
     missing_birthday_value = bool(_query_value(missing_birthday, False)); no_parent_value = bool(_query_value(no_parent, False))
     if discipline_value.strip(): query = query.where(Student.discipline == discipline_value.strip())
-    students = list((await session.execute(query.order_by(Student.name).offset(offset).limit(limit))).scalars().all())
-    if status_value == "frozen": students = [student for student in students if bool(student.is_frozen)]
-    elif status_value == "active": students = [student for student in students if bool(student.expire_date and student.balance_lessons and not student.is_frozen)]
-    elif status_value == "inactive": students = [student for student in students if not (student.expire_date and student.balance_lessons and not student.is_frozen)]
+    needs_post_filter = bool(status_value or discipline_value.strip() or age_min_value is not None or age_max_value is not None or missing_birthday_value or no_parent_value)
+    student_query = query.order_by(Student.name)
+    if not needs_post_filter:
+        student_query = student_query.offset(offset).limit(limit)
+    all_students = list((await session.execute(student_query)).scalars().all())
+    status_metrics = calculate_student_metrics(all_students)
+    active_ids = {student.id for student in status_metrics["active_students"]}
+    frozen_ids = {student.id for student in status_metrics["frozen_students"]}
+    if status_value == "frozen": all_students = [student for student in all_students if student.id in frozen_ids]
+    elif status_value == "active": all_students = [student for student in all_students if student.id in active_ids]
+    elif status_value == "inactive": all_students = [student for student in all_students if student.id not in active_ids and student.id not in frozen_ids]
     today = date.today()
     def student_age(student):
         birthday = getattr(student, "birthday", None)
         if not birthday: return None
         return today.year - birthday.year - ((today.month, today.day) < (birthday.month, birthday.day))
-    if age_min_value is not None: students = [student for student in students if (student_age(student) is not None and student_age(student) >= int(age_min_value))]
-    if age_max_value is not None: students = [student for student in students if (student_age(student) is not None and student_age(student) <= int(age_max_value))]
-    if missing_birthday_value: students = [student for student in students if not getattr(student, "birthday", None)]
-    if no_parent_value: students = [student for student in students if not getattr(student, "parent_id", None)]
+    if age_min_value is not None: all_students = [student for student in all_students if (student_age(student) is not None and student_age(student) >= int(age_min_value))]
+    if age_max_value is not None: all_students = [student for student in all_students if (student_age(student) is not None and student_age(student) <= int(age_max_value))]
+    if missing_birthday_value: all_students = [student for student in all_students if not getattr(student, "birthday", None)]
+    if no_parent_value: all_students = [student for student in all_students if not getattr(student, "parent_id", None)]
+    students = all_students if needs_post_filter else all_students
+    if needs_post_filter:
+        students = students[offset:offset + limit]
     visit_map = {}
     for visit in (await session.execute(select(VisitLog).where(VisitLog.club_id == actor.club_id))).scalars().all():
         at = getattr(visit, "visited_at", None)

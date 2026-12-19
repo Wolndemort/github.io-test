@@ -11,6 +11,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const chrome = {"STAFF / OVERVIEW":"СОТРУДНИКИ / ОБЗОР", "CLIENT WEB / CABINET":"КЛИЕНТ / КАБИНЕТ", "STAFF WEB / OVERVIEW":"СОТРУДНИКИ / ОБЗОР"};
   document.querySelectorAll(".web-kicker").forEach(node => { if (chrome[node.textContent.trim()]) node.textContent = chrome[node.textContent.trim()]; });
   document.querySelectorAll(".web-hero p").forEach(node => { node.innerHTML = node.innerHTML.replaceAll("read-only", "только просмотр"); });
+  if (location.pathname === "/staff/students") document.querySelectorAll(".web-nav .web-kicker").forEach(node => { node.textContent = "СОТРУДНИКИ / АТЛЕТЫ"; });
   const periodLabels = {today: "Сегодня", week: "Неделя", month: "Месяц", all: "За всё время"};
   const localizePeriods = root => root.querySelectorAll("td, th").forEach(node => {
     const key = node.textContent.trim();
