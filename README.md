@@ -26,5 +26,6 @@ subscriptions/freezes. Each row shows sold quantity and realized revenue;
 catalogue stock is never treated as a sale. The owner dashboard exposes a
 collapsed current-freezes list with each athlete and freeze end date.
 
-Targeted checks pass 8 tests and the full CRM suite passes 404 tests. This
-checkpoint is local until the production deploy is completed.
+Targeted checks pass 8 tests and the full CRM suite passes 404 tests.
+Production commit `25a53d2` is deployed; `gym-api` is healthy and `/ready`
+returned 200. The other CRM/ALTER/aemaykop/VPN services remained running.
