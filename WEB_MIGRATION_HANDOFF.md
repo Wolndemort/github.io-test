@@ -168,3 +168,24 @@ Validation at this checkpoint: full pytest suite `548 passed`; targeted
 paid-freeze contract `2 passed`; project compileall excluding the legacy
 `venv` directory passed; Node checks for `static/web/client.js` and
 `static/web/components.js` passed; `git diff --check` passed.
+
+## Initial parity matrix
+
+This is a code-level inventory, not manual acceptance. “Present” means that
+the branch has an implementation and contract coverage; browser acceptance is
+still required.
+
+| Area | Telegram entry points | Web implementation | Current state |
+|---|---|---|---|
+| Auth/recovery | profile, phone binding, Telegram bridge | `/auth/native/*`, `/auth/telegram/exchange`, email profile | Present; manual email/OTP and expiry checks pending |
+| Client cabinet | profile, athletes, history, QR | `/webapp/client-cabinet*`, student/history/freeze pages | Present; mobile acceptance pending |
+| Paid sales | subscription, card/SBP/requisites | buy-subscription, cart checkout, payment webhook | Present; test payment and repeated webhook pending |
+| Paid freeze | `buy_freeze`, `freeze_sub` | buy-freeze and freeze pages/API | Present; callback collision fixed in `60b9ea8` |
+| Attendance | manual visit, QR, turnstile | staff check-in, scanner, open-turnstile routes | Present; hardware acceptance pending |
+| Schedule | section schedule, admin schedule | client/admin schedule and work-schedule routes | Present; role/mobile acceptance pending |
+| Operations | admin athletes, cash, staff, broadcast | admin pages/API and staff pages | Present; table/navigation parity pending |
+| Reporting | daily report, history | sales, stats, revenue, forecast, audit | Present in code; forecast/table visual parity pending |
+
+The next audit must verify each “Present” row with a staging account and
+record HTTP result, database mutation, notification recipients and rollback
+result. Do not mark a row complete from a contract test alone.
