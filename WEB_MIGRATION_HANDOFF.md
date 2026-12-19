@@ -366,3 +366,13 @@ lists, discipline aggregation and revenue periods before moving to Athletes.
   checks pass.
 - Staging redeployed and `/ready` is healthy. Manual acceptance remains:
   expand/collapse, edit, invite parent and delete confirmation.
+## Shared button rhythm and scroll checkpoint — 2026-12-19
+
+- Confirmed shared action semantics: white/black text for primary actions,
+  black/white text for secondary actions, and white/red for destructive actions.
+- Added global spacing between adjacent buttons plus flex wrapping for common
+  action groups; page-specific button spacing is deferred.
+- Fixed athlete-card collapse behavior to preserve the current `scrollX/scrollY`
+  position across layout recalculation.
+- JavaScript syntax and diff checks pass. Staging redeployed with `/ready` 200;
+  production remains untouched.
