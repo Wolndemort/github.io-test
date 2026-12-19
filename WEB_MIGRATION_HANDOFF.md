@@ -354,3 +354,15 @@ lists, discipline aggregation and revenue periods before moving to Athletes.
   diff checks pass.
 - Staging redeployed and `/ready` is healthy. Next manual checks: fixture list,
   filters, athlete card, edit, invite-parent and delete safeguards.
+
+## Athletes compact-list checkpoint — 2026-12-19
+
+- Changed the Web Athletes screen from always-expanded forms to a compact list.
+- Each athlete now shows a short row with name/ID and an explicit open state;
+  clicking the header or pressing Enter/Space expands the existing full form,
+  actions and history/discounts block.
+- The create-athlete form remains open when invoked.
+- Targeted validation: 4 tests passed; athlete JavaScript syntax and diff
+  checks pass.
+- Staging redeployed and `/ready` is healthy. Manual acceptance remains:
+  expand/collapse, edit, invite parent and delete confirmation.
