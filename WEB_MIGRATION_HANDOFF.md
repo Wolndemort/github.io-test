@@ -284,3 +284,17 @@ Current first-screen findings from staging: the overview works and is data-backe
 but its layout/grid is raw; several hero labels remain English; revenue period
 keys need Russian labels; and the discipline summary returned no data despite a
 fixture athlete. These are recorded as the first overview parity tasks.
+
+## Global UI foundation checkpoint — 2026-12-19
+
+- Closed the first global-style step on the migration branch.
+- Established the default theme tokens: black primary, white secondary, grey
+  text/borders. Theme switching is intentionally deferred.
+- Unified shell widths, navigation/menu surfaces, cards, buttons, inputs,
+  tables, focus states, empty states and responsive grids.
+- Fixed the nested Overview grid so KPI cards and dashboard sections do not
+  collapse into narrow columns.
+- Deployed only to `/root/speedycrm-staging`; `/ready` remained healthy with
+  DB, Redis and one staging bot active.
+- Next screen: owner Overview parity and data correctness before page-specific
+  styling.
