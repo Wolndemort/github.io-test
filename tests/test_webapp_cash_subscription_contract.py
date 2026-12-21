@@ -39,6 +39,14 @@ def test_cash_subscription_keeps_telegram_auth_when_opened_in_browser():
     assert "tg.initData||new URLSearchParams(window.location.search).get('init_data')||''" in page
 
 
+def test_cash_subscription_restores_active_automatic_discounts_after_tariff_switch():
+    page = (ROOT / "templates/admin_cash_subscription.html").read_text(encoding="utf-8")
+    assert "function restoreAutomaticDiscounts()" in page
+    assert "selected.auto_discount_ids" in page
+    assert "discipline.addEventListener('change',()=>{restoreAutomaticDiscounts();fill(true)})" in page
+    assert "tariff.addEventListener('change',()=>{restoreAutomaticDiscounts();fill(false)})" in page
+
+
 def test_cash_subscription_builds_order_before_extending_subscription():
     api = (ROOT / "admin_module/api.py").read_text(encoding="utf-8")
     order_pos = api.index("payment_order = PaymentOrder(")
