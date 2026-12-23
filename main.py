@@ -40,6 +40,7 @@ from services.bot_registry import bots_dict, register_existing_bots, close_all_b
 from services.scheduler_jobs import saas_daily_morning_check, check_abon_mailing, send_onboarding_reminders, send_daily_report_to_admins, send_backup_to_admin, send_work_schedule_notice, send_stock_reminder_notice, send_advance_debt_morning_notice, send_advance_debt_reminders, expire_student_freezes, send_discount_reminders
 from services.surveys import send_scheduled_surveys
 from services.scheduler_jobs import send_club_subscription_expiry_reminders
+from admin_module.utils import get_club_id_from_host
 from services.saas_billing import process_saas_auto_renewals
 from services.motivation_engine import motivation_accrual_job
 from middlewares.db_saas_midleware import ClubMiddleware
@@ -212,9 +213,16 @@ async def web_root():
 
 @app.get("/staff", include_in_schema=False)
 async def staff_entry(request: Request):
-    """Compatibility entry for the deployed multi-club staff cabinet."""
-    query = str(request.url.query)
-    return RedirectResponse(url=f"/admin?{query}" if query else "/admin", status_code=307)
+    """Open the Telegram cabinet; the legacy /admin shell is blank in WebView."""
+    params = dict(parse_qsl(str(request.url.query), keep_blank_values=True))
+    club_id = params.get("club_id") or get_club_id_from_host(request)
+    if club_id:
+        params["club_id"] = str(club_id)
+    query = urlencode(params)
+    return RedirectResponse(
+        url=f"/webapp/client-cabinet?{query}" if query else "/webapp/client-cabinet",
+        status_code=307,
+    )
 
 
 app.include_router(router)
