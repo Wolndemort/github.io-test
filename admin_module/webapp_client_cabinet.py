@@ -434,6 +434,16 @@ async def staff_checkin_search(club_id: int, q: str = Query(default=""), init_da
     now = datetime.now(timezone.utc).replace(tzinfo=None)
     timeout_minutes = int(((club.club_settings or {}).get("limits", {}) or {}).get("session_timeout_minutes", 150) or 150)
     can_edit_birthday = int(club.owner_id or 0) == user_id or user_id in {int(value) for value in SUPER_ADMIN_IDS} or bool(staff and staff_can(staff, "athletes_manage"))
+    reserved_student_ids = set()
+    if students:
+        reserved_student_ids = set((await db.execute(
+            select(PaymentOrder.student_id).where(
+                PaymentOrder.club_id == club_id,
+                PaymentOrder.student_id.in_([student.id for student in students]),
+                PaymentOrder.status.in_(("CONFIRMED", "SUCCEEDED", "PAID")),
+                PaymentOrder.activation_status == "RESERVED",
+            )
+        )).scalars().all())
     rows = []
     disciplines = (club.club_settings or {}).get("disciplines", {}) or {}
     for s in students:
@@ -441,6 +451,15 @@ async def staff_checkin_search(club_id: int, q: str = Query(default=""), init_da
         inside = bool(last_visit and timedelta(0) <= now - last_visit.replace(tzinfo=None) < timedelta(minutes=timeout_minutes))
         first_advance_at = await _first_advance_visit(db, s)
         preview = advance_preview(s, now, club.club_settings or {}, new_session=not inside, first_advance_at=first_advance_at)
+        reserve_pending = bool(
+            not inside
+            and s.id in reserved_student_ids
+            and s.expire_date
+            and (s.expire_date.replace(tzinfo=None) < now or int(s.balance_lessons or 0) <= 0)
+        )
+        if reserve_pending:
+            preview = dict(preview)
+            preview["is_advance"] = False
         discipline_code = str(s.discipline or "boxing")
         discipline_cfg = disciplines.get(discipline_code, {}) if isinstance(disciplines, dict) else {}
         discipline_name = discipline_cfg.get("name") if isinstance(discipline_cfg, dict) else None
@@ -461,6 +480,7 @@ async def staff_checkin_search(club_id: int, q: str = Query(default=""), init_da
                 "debt_days": preview["debt_days"], "max_debt_lessons": preview["max_debt_lessons"],
                 "max_debt_days": preview["max_debt_days"], "current_debt_lessons": preview["current_debt_lessons"],
                 "current_debt_days": preview["current_debt_days"], "limit_exceeded": preview["limit_exceeded"], "allowed": preview["allowed"],
+                "reserve_pending": reserve_pending,
             },
         })
     return rows
