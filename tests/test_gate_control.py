@@ -13,6 +13,7 @@ def make_db(student, club):
             side_effect=[
                 SimpleNamespace(scalar_one_or_none=lambda: student),
                 SimpleNamespace(scalar_one_or_none=lambda: club),
+                SimpleNamespace(scalars=lambda: SimpleNamespace(first=lambda: None)),
             ]
         ),
         commit=AsyncMock(),
@@ -95,6 +96,33 @@ async def test_gate_opens_new_session_and_logs_visit():
     assert student.last_visit is not None
     db.commit.assert_awaited_once()
     db.add.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_gate_activates_paid_reserve_before_advance_warning(monkeypatch):
+    student = make_student(balance_lessons=0)
+    db = make_db(student, SimpleNamespace(id=10, name="Клуб"))
+
+    async def activate_reserve(student, db, club_settings, *, now):
+        student.expire_date = now + timedelta(days=30)
+        student.balance_lessons = 999
+        return {"activated": ("30.01.2027", None)}
+
+    monkeypatch.setattr(
+        "services.gate_control.activate_reserved_subscription_on_checkin",
+        activate_reserve,
+    )
+    result = await process_athlete_gate_pass(
+        1,
+        db,
+        {},
+        expected_club_id=10,
+        require_advance_confirmation=True,
+    )
+
+    assert result["success"] is True
+    assert result["reserve_activated"] is True
+    assert result["is_advance_visit"] is False
 
 
 @pytest.mark.asyncio

@@ -6,6 +6,7 @@ from database.db import Student, Club, VisitLog  # Сверь пути импо�
 
 logger = logging.getLogger(__name__)
 from services.advance_visits import advance_preview, record_advance_visit
+from services.subscription_reserves import activate_reserved_subscription_on_checkin
 
 
 async def _latest_real_visit(db, student):
@@ -147,6 +148,15 @@ async def process_athlete_gate_pass(
         last_visit_naive = last_real_visit.replace(tzinfo=None)
         if timedelta(0) <= now_naive - last_visit_naive < timedelta(minutes=timeout_minutes):
             is_inside_session = True
+
+    reserve_activation = None
+    if not is_inside_session:
+        reserve_activation = await activate_reserved_subscription_on_checkin(
+            student,
+            db,
+            club_settings,
+            now=now_naive,
+        )
 
     # 5. ПРОВЕРКА СРОКА ДЕЙСТВИЯ И БАЛАНСА
     first_advance_at = await _first_advance_visit(db, student)
@@ -325,4 +335,5 @@ async def process_athlete_gate_pass(
         "advance_max_debt_days": advance["max_debt_days"],
         "advance_max_debt_lessons": advance["max_debt_lessons"],
         "birthday_warning": birthday_warning,
+        "reserve_activated": bool(reserve_activation),
     }

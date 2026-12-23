@@ -29,6 +29,7 @@ async def test_gate_uses_latest_real_visit_when_legacy_cache_is_empty():
         execute=AsyncMock(side_effect=[
             SimpleNamespace(scalar_one_or_none=lambda: student),
             SimpleNamespace(scalar_one_or_none=lambda: club),
+            SimpleNamespace(scalars=lambda: SimpleNamespace(first=lambda: None)),
         ]),
         scalar=AsyncMock(return_value=now - timedelta(seconds=2)),
         commit=AsyncMock(), rollback=AsyncMock(), flush=AsyncMock(), add=Mock(),
@@ -57,6 +58,7 @@ async def test_staff_gate_requires_explicit_advance_confirmation():
         execute=AsyncMock(side_effect=[
             SimpleNamespace(scalar_one_or_none=lambda: student),
             SimpleNamespace(scalar_one_or_none=lambda: club),
+            SimpleNamespace(scalars=lambda: SimpleNamespace(first=lambda: None)),
         ]),
         scalar=AsyncMock(return_value=None),
         commit=AsyncMock(), rollback=AsyncMock(), flush=AsyncMock(), add=Mock(),

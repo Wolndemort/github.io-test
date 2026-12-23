@@ -32,6 +32,7 @@ def db_for(item):
         execute=AsyncMock(side_effect=[
             SimpleNamespace(scalar_one_or_none=lambda: item),
             SimpleNamespace(scalar_one_or_none=lambda: SimpleNamespace(id=10, name="Клуб")),
+            SimpleNamespace(scalars=lambda: SimpleNamespace(first=lambda: None)),
         ]),
         commit=AsyncMock(), rollback=AsyncMock(), flush=AsyncMock(), add=Mock(),
     )

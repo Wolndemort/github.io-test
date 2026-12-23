@@ -105,3 +105,64 @@ def upgrade_balance(current_balance: int, new_lessons: int) -> int:
     if int(new_lessons or 0) != UNLIMITED:
         raise ValueError("Only an unlimited tariff can be used as an upgrade")
     return UNLIMITED
+
+
+async def activate_reserved_subscription_on_checkin(
+    student,
+    db,
+    club_settings: dict | None,
+    *,
+    now: datetime | None = None,
+):
+    """Activate the first paid reserve lazily on the next new check-in.
+
+    A reserve is deliberately not activated by a clock-driven scheduler. It
+    starts when the previous entitlement is exhausted by either its date or
+    its lesson balance, preserving the full paid term for inactive athletes.
+    """
+    now = (now or datetime.utcnow()).replace(tzinfo=None)
+    expire_at = getattr(student, "expire_date", None)
+    if expire_at is not None:
+        expire_at = expire_at.replace(tzinfo=None)
+    balance = int(getattr(student, "balance_lessons", 0) or 0)
+    if expire_at and expire_at > now and balance > 0:
+        return None
+
+    from sqlalchemy import select
+    from database.db import PaymentOrder, add_abon
+
+    result = await db.execute(
+        select(PaymentOrder)
+        .where(
+            PaymentOrder.student_id == student.id,
+            PaymentOrder.club_id == student.club_id,
+            PaymentOrder.status.in_(("CONFIRMED", "SUCCEEDED", "PAID")),
+            PaymentOrder.activation_status == "RESERVED",
+        )
+        .order_by(PaymentOrder.scheduled_start.asc(), PaymentOrder.created_at.asc())
+        .with_for_update()
+    )
+    order = result.scalars().first()
+    if not order:
+        return None
+
+    order.activation_status = "ACTIVE"
+    order.scheduled_start = None
+    activated = await add_abon(
+        student_id=student.id,
+        lessons_count=order.lesson_count,
+        session=db,
+        club_id=student.club_id,
+        club_settings=club_settings or {},
+        days_to_add=order.days_to_add,
+        discipline=order.discipline,
+        payment_order=order,
+    )
+    if not activated:
+        await db.rollback()
+        return None
+
+    refresh = getattr(db, "refresh", None)
+    if refresh is not None:
+        await refresh(student)
+    return {"order": order, "activated": activated}
