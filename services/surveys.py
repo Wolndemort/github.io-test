@@ -74,10 +74,13 @@ async def _matches_filters(
     filters = survey.filters or {}
     activity = activity_by_student.get(student.id) if activity_by_student is not None else await _last_activity(session, student)
     activity = activity or student.last_visit
-    if not activity:
-        return False, "no_activity"
-    inactive_days = max(0, (today.date() - activity.date()).days)
     threshold = int(filters.get("absence_days") or survey.trigger_days or 0)
+    # A manual filter survey may target a discipline/tariff regardless of
+    # attendance. Lack of a visit is only a reason to exclude a student
+    # when the survey explicitly requires an absence period.
+    if not activity and threshold > 0:
+        return False, "no_activity"
+    inactive_days = max(0, (today.date() - activity.date()).days) if activity else 0
     if threshold and inactive_days < threshold:
         return False, "threshold"
     if filters.get("require_no_renewal", True) and student.expire_date:
@@ -90,7 +93,8 @@ async def _matches_filters(
     wanted_tariffs = {str(x) for x in (filters.get("tariffs") or []) if str(x)}
     if wanted_tariffs and not (wanted_tariffs & await _purchased_tariff_keys(session, club, student)):
         return False, "tariff"
-    return True, f"absence:{inactive_days}:threshold:{threshold}:activity:{activity.isoformat()}"
+    activity_key = activity.isoformat() if activity else "none"
+    return True, f"absence:{inactive_days}:threshold:{threshold}:activity:{activity_key}"
 
 
 def _question_keyboard(delivery_id: int, question: SurveyQuestion) -> types.InlineKeyboardMarkup:
@@ -98,6 +102,26 @@ def _question_keyboard(delivery_id: int, question: SurveyQuestion) -> types.Inli
     for index, option in enumerate(question.options or []):
         label = str(option)[:60]
         builder.button(text=label, callback_data=f"survey_answer:{delivery_id}:{question.id}:{index}")
+    builder.adjust(1)
+    return builder.as_markup()
+
+
+def _multi_question_keyboard(
+    delivery_id: int, question: SurveyQuestion, selected_mask: int = 0,
+) -> types.InlineKeyboardMarkup:
+    """Render a multi-select question without persisting a partial answer."""
+    builder = InlineKeyboardBuilder()
+    for index, option in enumerate(question.options or []):
+        selected = bool(selected_mask & (1 << index))
+        label = f"{'✅ ' if selected else ''}{str(option)[:56]}"
+        builder.button(
+            text=label,
+            callback_data=f"survey_multi:{delivery_id}:{question.id}:{selected_mask}:{index}",
+        )
+    builder.button(
+        text="Готово",
+        callback_data=f"survey_multi_done:{delivery_id}:{question.id}:{selected_mask}",
+    )
     builder.adjust(1)
     return builder.as_markup()
 

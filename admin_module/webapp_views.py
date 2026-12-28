@@ -895,9 +895,11 @@ async def admin_surveys_report(
             select(SurveyAnswer).where(SurveyAnswer.delivery_id.in_(completed_delivery_ids))
         )).all()
         values_by_question = {}
+        answers_by_question = {}
         respondents_by_question_value = {}
         for answer in answers:
             values_by_question.setdefault(answer.question_id, []).append(answer.value)
+            answers_by_question.setdefault(answer.question_id, []).append(answer)
             delivery_row = next((row for row in rows if row["id"] == answer.delivery_id), None)
             if delivery_row:
                 respondents_by_question_value.setdefault((answer.question_id, answer.value), []).append({
@@ -908,10 +910,27 @@ async def admin_surveys_report(
                 })
         for question in questions:
             values = values_by_question.get(question.id, [])
-            counts = Counter(values)
             ordered_values = list(question.options or [])
-            ordered_values.extend(value for value in counts if value not in ordered_values)
-            total_answers = len(values)
+            if question.kind == "multi":
+                counts = Counter()
+                for answer in answers_by_question.get(question.id, []):
+                    indexes = (answer.value_json or {}).get("option_indexes", [])
+                    for index in indexes:
+                        if isinstance(index, int) and 0 <= index < len(ordered_values):
+                            counts[ordered_values[index]] += 1
+                            delivery_row = next((row for row in rows if row["id"] == answer.delivery_id), None)
+                            if delivery_row:
+                                respondents_by_question_value.setdefault((question.id, ordered_values[index]), []).append({
+                                    "student_name": delivery_row["student_name"],
+                                    "student_id": delivery_row["student_id"],
+                                    "recipient_name": delivery_row["recipient_name"],
+                                    "delivery_id": answer.delivery_id,
+                                })
+                total_answers = len(answers_by_question.get(question.id, []))
+            else:
+                counts = Counter(values)
+                ordered_values.extend(value for value in counts if value not in ordered_values)
+                total_answers = len(values)
             summary.append({
                 "survey_id": question.survey_id,
                 "survey_name": (survey_by_id.get(question.survey_id).name if survey_by_id.get(question.survey_id) else "Удалённый опрос"),

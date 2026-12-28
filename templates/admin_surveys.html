@@ -7,344 +7,112 @@
 body{font-family:system-ui,sans-serif;background:#090909;color:#fff;padding:14px}.wrap{max-width:900px;margin:auto}
 .card{background:#151515;border:1px solid #333;border-radius:16px;padding:15px;margin:12px 0}
 input,textarea,select,button{box-sizing:border-box;width:100%;padding:10px;margin:4px 0;border-radius:9px;border:1px solid #555;background:#111;color:#fff;font:inherit}
-button{background:#fff;color:#111;font-weight:700}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{background:#fff;color:#111;font-weight:700;cursor:pointer}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .muted{color:#aaa;font-size:13px}.choice{display:flex;gap:8px;align-items:center;border-top:1px solid #333;padding:7px}.choice input{width:auto}
 .survey{border-top:1px solid #333;padding:12px 0}.question{border:1px solid #444;border-radius:12px;padding:12px;margin:10px 0}
-.answer-breakdown{margin-top:6px;border-top:1px solid #333;padding-top:6px}.answer-breakdown summary{cursor:pointer;color:#bbb;list-style-position:inside}.answer-breakdown summary::marker{color:#fff}.answer-respondent{padding:5px 8px;margin-top:4px;border-left:2px solid #555;color:#ddd;font-size:13px}
-.question-head{display:flex;gap:8px;align-items:center}.question-head b{flex:1}.question-head button{width:auto;background:#511d1d;color:#fff}
-.option-row{display:flex;gap:6px}.option-row button{width:auto;background:#511d1d;color:#fff}.back{display:flex;justify-content:center;color:#111;background:#fff;border-radius:16px;padding:14px;text-decoration:none;font-weight:700}
+.question-head{display:flex;gap:8px;align-items:center}.question-head b{flex:1}.question-head button,.option-row button{width:auto;background:#511d1d;color:#fff}
+.option-row{display:flex;gap:6px}.back{display:flex;justify-content:center;color:#111;background:#fff;border-radius:16px;padding:14px;text-decoration:none;font-weight:700}
 .danger-action{width:auto!important;background:#6b1d1d!important;color:#fff!important;border-color:#9b3b3b!important}
 .selected-preview{border:1px solid #53657a;border-radius:10px;padding:10px;margin:8px 0;background:#111b26;line-height:1.45}
-@media(max-width:600px){.grid{grid-template-columns:1fr}}
+.answer-breakdown{margin-top:6px;border-top:1px solid #333;padding-top:6px}.answer-breakdown summary{cursor:pointer;color:#bbb;list-style-position:inside}
+.answer-respondent{padding:5px 8px;margin-top:4px;border-left:2px solid #555;color:#ddd;font-size:13px}
+@media(max-width:600px){.grid{grid-template-columns:1fr}.card{padding:12px}}
 </style>
 </head>
 <body><div class="wrap">
 {% include "_staff_back_button.html" %}
-<h1>📝 Опросы клиентов</h1>
+<h1>📋 Опросы клиентов</h1>
 <section class="card" id="surveyEditor">
-<h2 id="surveyEditorTitle">Создать автоматический опрос</h2>
+<h2 id="surveyEditorTitle">Создать опрос</h2>
+<p class="muted">Автоматический опрос запускается планировщиком ежедневно в 10:25 после указанного количества дней отсутствия. Для разовой отправки выключите планировщик.</p>
 <input id="name" placeholder="Название опроса"><textarea id="intro" placeholder="Текст приглашения"></textarea>
-<div class="grid"><label><input id="schedulerEnabled" type="checkbox" checked> Включить планировщик</label><label>Отправить после отсутствия (дни)<input id="days" type="number" min="1" max="3650" value="30"></label><label><input id="renewal" type="checkbox" checked> Только без продления</label></div>
-<p class="muted">Если дисциплины или тарифы не выбраны, подходят все. Фильтры пересчитываются каждый день.</p>
+<div class="grid"><label><input id="schedulerEnabled" type="checkbox" checked> Включить планировщик</label><label>Дни отсутствия<input id="days" type="number" min="1" max="3650" value="30"></label><label><input id="renewal" type="checkbox" checked> Только без продления</label></div>
+<p class="muted">Если дисциплины или тарифы не выбраны, подходят все клиенты. Отсутствие посещений учитывается только для автоматического режима с порогом дней.</p>
 <div class="grid"><div><b>Дисциплины</b>{% for item in disciplines %}<label class="choice"><input type="checkbox" class="discipline" value="{{item.code}}">{{item.name}}{% if not item.active %} (выключена){% endif %}</label>{% endfor %}</div>
 <div><b>Купленный тариф</b>{% for item in tariffs %}<label class="choice"><input type="checkbox" class="tariff" value="{{item.key}}">{{item.name}}</label>{% endfor %}</div></div>
-<details class="card" style="margin:12px 0;background:#101010"><summary><b>Клиенты для ручной отправки</b></summary><p class="muted">Выберите конкретных клиентов. Выбор сохранится для следующего опроса, а поиск его не сбрасывает.</p><div id="selectedRecipientsPreview" class="selected-preview muted">Выбранные атлеты не выбраны</div><input id="recipientSearch" placeholder="Поиск по имени или номеру"><div id="recipientList" class="choice"></div><button id="selectAllRecipients" type="button">Выбрать всех найденных</button></details>
-<h3>Вопросы</h3><p class="muted">Добавьте вопросы обычными полями. Клиент увидит их в Telegram по очереди.</p>
+<details class="card" style="margin:12px 0;background:#101010"><summary><b>Клиенты для ручной отправки</b></summary><p class="muted">Выберите клиентов для разовой отправки. Список сохраняется в браузере до подтверждения.</p><div id="selectedRecipientsPreview" class="selected-preview muted">Клиенты не выбраны</div><input id="recipientSearch" placeholder="Поиск по имени или номеру"><div id="recipientList" class="choice"></div><button id="selectAllRecipients" type="button">Выбрать всех найденных</button></details>
+<h3>Вопросы</h3><p class="muted">Клиент увидит вопросы по очереди в Telegram. Для «Несколько вариантов» клиент отмечает варианты и нажимает «Готово».</p>
 <div id="questionBuilder"></div><button id="addQuestion" type="button">＋ Добавить вопрос</button>
-<button id="create" type="button">Создать опрос</button><button id="cancelEdit" type="button" style="display:none;background:#555;color:#fff">Отмена редактирования</button><div id="status" class="muted"></div>
+<button id="create" type="button">Создать опрос</button><button id="cancelEdit" type="button" style="display:none;background:#555;color:#fff">Отменить редактирование</button><div id="status" class="muted"></div>
 </section>
-<section class="card"><button id="toggleSavedSurveys" type="button" aria-expanded="false">Активные опросы ({{ surveys|selectattr('archived', 'equalto', false)|list|length }}) <span>▾</span></button><div id="savedSurveysList" hidden style="margin-top:10px">{% for item in surveys if not item.archived %}<div class="survey"><b>{{item.name}}</b> · {% if item.trigger_days %}планировщик: {{item.trigger_days}} дн.{% else %}разовый, без планировщика{% endif %} · отправлено {{item.total}}, завершено {{item.completed}}<br><span class="muted">{{item.intro_text}}</span><div class="grid" style="margin-top:8px"><button type="button" onclick="configureSurvey({{item.id}})">Настроить</button><button type="button" onclick="sendSavedSurvey({{item.id}},'selected')">Отправить выбранным</button><button type="button" onclick="sendSavedSurvey({{item.id}},'filters')">Отправить по фильтрам</button><button type="button" onclick="sendSavedSurvey({{item.id}},'all')">Отправить всем</button><button type="button" onclick="resendSurvey({{item.id}},'not_completed')">Повторить непройденным</button><button type="button" onclick="resendSurvey({{item.id}},'failed')">Повторить недоставленным</button><button type="button" onclick="toggleSavedSurvey({{item.id}},this)">{{'Выключить' if item.is_active else 'Включить'}}</button><button type="button" class="danger-action" onclick="archiveSurvey({{item.id}})">Удалить</button></div></div>{% else %}<p class="muted">Активных опросов нет</p>{% endfor %}</div></section><section class="card"><button id="toggleArchivedSurveys" type="button" aria-expanded="false">Архивные опросы ({{ surveys|selectattr('archived')|list|length }}) <span>▾</span></button><div id="archivedSurveysList" hidden style="margin-top:10px">{% for item in surveys if item.archived %}<div class="survey"><b>{{item.name}}</b> · архивный · отправлено {{item.total}}, завершено {{item.completed}}<br><span class="muted">{{item.intro_text}}</span></div>{% else %}<p class="muted">Архивных опросов нет</p>{% endfor %}</div></section>
-<section class="card"><h2>Отчёт по отправкам</h2><div class="grid"><select id="reportSurvey"><option value="">Все опросы</option>{% for item in surveys %}<option value="{{item.id}}">{{item.name}}</option>{% endfor %}</select><select id="reportFilter"><option value="all">Все статусы</option><option value="completed">Пройден</option><option value="started">Начат</option><option value="sent">Не пройден</option><option value="failed">Ошибка отправки</option></select></div><button id="refreshReport">Обновить отчёт</button><div id="reportStatus" class="muted"></div><div id="reportRows"></div></section>
+<section class="card"><button id="toggleSavedSurveys" type="button" aria-expanded="false">Активные опросы ({{ surveys|selectattr('archived', 'equalto', false)|list|length }}) <span>▾</span></button><div id="savedSurveysList" hidden style="margin-top:10px">
+{% for item in surveys if not item.archived %}<div class="survey"><b>{{item.name}}</b> · {% if item.trigger_days %}автоматически: {{item.trigger_days}} дн. отсутствия{% else %}разовый, без планировщика{% endif %} · отправлено {{item.total}}, завершено {{item.completed}}<br><span class="muted">{{item.intro_text}}</span><div class="grid" style="margin-top:8px"><button type="button" onclick="configureSurvey({{item.id}})">Создать новую версию</button><button type="button" onclick="sendSavedSurvey({{item.id}},'selected')">Отправить выбранным</button><button type="button" onclick="sendSavedSurvey({{item.id}},'filters')">Отправить по фильтрам</button><button type="button" onclick="sendSavedSurvey({{item.id}},'all')">Отправить всем</button><button type="button" onclick="resendSurvey({{item.id}},'not_completed')">Повторить непройденным</button><button type="button" onclick="resendSurvey({{item.id}},'failed')">Повторить недоставленным</button><button type="button" onclick="toggleSavedSurvey({{item.id}},this)">{{'Выключить' if item.is_active else 'Включить'}}</button><button type="button" class="danger-action" onclick="archiveSurvey({{item.id}})">Архивировать</button></div></div>{% else %}<p class="muted">Активных опросов нет</p>{% endfor %}</div></section>
+<section class="card"><button id="toggleArchivedSurveys" type="button" aria-expanded="false">Архивные опросы ({{ surveys|selectattr('archived')|list|length }}) <span>▾</span></button><div id="archivedSurveysList" hidden style="margin-top:10px">{% for item in surveys if item.archived %}<div class="survey"><b>{{item.name}}</b> · архивный · отправлено {{item.total}}, завершено {{item.completed}}<br><span class="muted">{{item.intro_text}}</span></div>{% else %}<p class="muted">Архивных опросов нет</p>{% endfor %}</div></section>
+<section class="card"><h2>Отчёт по отправкам</h2><div class="grid"><select id="reportSurvey"><option value="">Все опросы</option>{% for item in surveys %}<option value="{{item.id}}">{{item.name}}</option>{% endfor %}</select><select id="reportFilter"><option value="all">Все статусы</option><option value="completed">Пройден</option><option value="started">Начат</option><option value="sent">Не пройден</option><option value="failed">Ошибка отправки</option></select></div><button id="refreshReport">Обновить отчёт</button><div id="reportStatus" class="muted"></div><h3>Самые частые ответы</h3><p class="muted">Обновляем отчёт без перезагрузки страницы.</p><div id="reportSummary" class="muted">Загрузка отчёта…</div><details><summary>Список отправленных опросов</summary><div id="reportRows"></div></details></section>
 <div id="detailModal" style="display:none;position:fixed;inset:0;background:#000b;padding:18px;overflow:auto"><div class="card" style="max-width:700px;margin:30px auto"><button id="closeDetail">Закрыть</button><div id="detailBody"></div></div></div>
-<div id="resendModal" style="display:none;position:fixed;inset:0;background:#000b;padding:18px;overflow:auto;z-index:10"><div class="card" style="max-width:700px;margin:30px auto"><h2 id="resendModalTitle">Проверка получателей</h2><p id="resendModalHint" class="muted">Проверьте, кому будет отправлен опрос.</p><div id="resendSelectedPreview" class="selected-preview muted"></div><input id="resendSearch" placeholder="Поиск по имени или номеру"><div id="resendList" class="choice" style="max-height:50vh;overflow:auto"></div><div class="grid"><button id="cancelResend" type="button">Отмена</button><button id="confirmResend" type="button">Подтвердить и отправить</button></div><div id="resendStatus" class="muted"></div></div></div>
+<div id="sendModal" style="display:none;position:fixed;inset:0;background:#000b;padding:18px;overflow:auto;z-index:10"><div class="card" style="max-width:700px;margin:30px auto"><h2 id="sendModalTitle">Проверка получателей</h2><p id="sendModalHint" class="muted"></p><div id="resendSelectedPreview" class="selected-preview muted"></div><input id="sendSearch" placeholder="Поиск по имени или номеру"><div id="sendList" class="choice" style="max-height:50vh;overflow:auto"></div><div class="grid"><button id="cancelSend" type="button">Отмена</button><button id="confirmSend" type="button">Подтвердить и отправить</button></div><div id="sendStatus" class="muted"></div></div></div>
 </div>
-<section class="card"><h2>Самые частые ответы</h2><div id="reportSummary" class="muted">Выберите опрос и нажмите «Обновить отчёт».</div></section>
-<script>
-function renderSummary(items){const host=document.getElementById('reportSummary');if(!items?.length){host.textContent='Нет завершённых ответов для сводки.';return}host.className='';host.innerHTML=items.map(x=>'<div class="survey"><b>'+esc(x.survey_name)+'</b><br>'+esc(x.question)+'<div style="margin-top:8px">'+(x.options||[]).map(o=>'<details class="answer-breakdown"><summary><span>'+esc(o.value)+'</span> <b>'+o.count+' ('+o.percent+'%)</b></summary>'+(o.respondents||[]).map(r=>'<div class="answer-respondent">'+esc(r.student_name)+(r.recipient_name&&r.recipient_name!==r.student_name?' · '+esc(r.recipient_name):'')+'</div>').join('')+(o.respondents?.length?'':'<div class="muted">Пока никто не выбрал этот вариант.</div>')+'</details>').join('')+'</div><span class="muted">Всего ответов: '+x.total_answers+'</span></div>').join('')}
-const surveyFetch=window.fetch.bind(window);window.fetch=async(...args)=>{const response=await surveyFetch(...args);if(String(args[0]).includes('/webapp/admin-surveys/report?'))response.clone().json().then(data=>renderSummary(data.summary||[])).catch(()=>{});return response};
-const summaryHost=document.getElementById('reportSummary'),summarySection=summaryHost?.closest('section.card'),reportRows=document.getElementById('reportRows'),reportCard=reportRows?.closest('section.card');if(summaryHost&&summarySection&&reportRows&&reportCard){const summaryTitle=document.createElement('h3');summaryTitle.textContent='Самые частые ответы';summarySection.remove();reportCard.insertBefore(summaryTitle,reportRows);reportCard.insertBefore(summaryHost,reportRows);const sentDetails=document.createElement('details');const sentTitle=document.createElement('summary');sentTitle.textContent='Список отправленных опросов';sentDetails.appendChild(sentTitle);reportRows.replaceWith(sentDetails);sentDetails.appendChild(reportRows)}
-const init=new URLSearchParams(location.search).get('init_data')||'',cid={{club_id}},builder=document.getElementById('questionBuilder');
-const esc=x=>String(x??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-const fmt=x=>x?new Date(x).toLocaleString('ru-RU'):'—';
-function addQuestion(data){data=data||{text:'',kind:'single',options:['Да','Нет']};const card=document.createElement('div');card.className='question';card.innerHTML='<div class="question-head"><b>Вопрос</b><button type="button" class="remove-question">Удалить</button></div><input class="question-text" placeholder="Например: Удобно ли вам время занятий?" value="'+esc(data.text)+'"><select class="question-kind"><option value="single">Один вариант ответа</option><option value="scale">Оценка 1–5</option><option value="text">Свободный текст</option></select><div class="options"></div><button type="button" class="add-option">＋ Добавить вариант</button>';builder.appendChild(card);const kind=card.querySelector('.question-kind'),options=card.querySelector('.options');kind.value=data.kind||'single';function renderOptions(){options.innerHTML='';const values=kind.value==='scale'?['1','2','3','4','5']:(data.options||['Да','Нет']);if(kind.value==='text'){card.querySelector('.add-option').style.display='none';return}card.querySelector('.add-option').style.display='block';values.forEach(value=>{const row=document.createElement('div');row.className='option-row';row.innerHTML='<input class="option-value" value="'+esc(value)+'"><button type="button">×</button>';row.querySelector('button').onclick=()=>row.remove();options.appendChild(row)})}kind.onchange=()=>{data.options=[];renderOptions()};card.querySelector('.add-option').onclick=()=>{const row=document.createElement('div');row.className='option-row';row.innerHTML='<input class="option-value" placeholder="Вариант ответа"><button type="button">×</button>';row.querySelector('button').onclick=()=>row.remove();options.appendChild(row)};card.querySelector('.remove-question').onclick=()=>card.remove();renderOptions()}
-addQuestion();
-function collectQuestions(){return [...document.querySelectorAll('.question')].map(card=>{const kind=card.querySelector('.question-kind').value;return {text:card.querySelector('.question-text').value.trim(),kind:kind,options:kind==='text'?[]:[...card.querySelectorAll('.option-value')].map(x=>x.value.trim()).filter(Boolean)}})}
-document.getElementById('addQuestion').onclick=()=>addQuestion();
-document.getElementById('create').onclick=async()=>{const ds=[...document.querySelectorAll('.discipline:checked')].map(x=>x.value),ts=[...document.querySelectorAll('.tariff:checked')].map(x=>x.value),fd=new FormData();fd.append('club_id',cid);fd.append('init_data',init);fd.append('name',name.value);fd.append('intro_text',intro.value);fd.append('trigger_days',days.value);fd.append('require_no_renewal',renewal.checked?'1':'0');fd.append('disciplines',JSON.stringify(ds));fd.append('tariffs',JSON.stringify(ts));fd.append('questions',JSON.stringify(collectQuestions()));create.disabled=true;try{const r=await fetch('/webapp/admin-surveys/create',{method:'POST',body:fd}),d=await r.json();status.textContent=r.ok?'Опрос создан.':(d.detail||'Ошибка')}catch(e){status.textContent=e.message}finally{create.disabled=false}};
-async function loadReport(){reportStatus.textContent='Загрузка...';const q=new URLSearchParams({club_id:cid,init_data:init,status:reportFilter.value});if(reportSurvey.value)q.set('survey_id',reportSurvey.value);const r=await fetch('/webapp/admin-surveys/report?'+q),d=await r.json();if(!r.ok){reportStatus.textContent=d.detail||'Ошибка отчёта';return}reportStatus.textContent='Показано: '+d.total;reportRows.innerHTML=(d.rows||[]).map(x=>'<div class="survey" data-id="'+x.id+'" style="cursor:pointer"><b>'+esc(x.student_name)+'</b> · '+esc(x.recipient_name)+'<br><span class="muted">'+esc(x.survey_name)+' · '+fmt(x.sent_at)+' · '+(x.status==='completed'?'✅ пройден':x.status==='started'?'🟡 начат':x.status==='failed'?'❌ ошибка':'⚪ не пройден')+' · ответов: '+x.answer_count+'</span></div>').join('')||'<p class="muted">Отправок пока нет</p>';document.querySelectorAll('#reportRows [data-id]').forEach(el=>el.onclick=()=>showDetail(el.dataset.id))}
-async function showDetail(id){const r=await fetch('/webapp/admin-surveys/report/'+id+'?club_id='+cid+'&init_data='+encodeURIComponent(init)),d=await r.json();if(!r.ok)return alert(d.detail||'Не удалось загрузить ответы');detailBody.innerHTML='<h2>'+esc(d.delivery.student_name)+'</h2><p class="muted">Получатель: '+esc(d.delivery.recipient_name)+' · '+esc(d.delivery.survey_name)+'<br>Статус: '+esc(d.delivery.status)+' · отправлено: '+fmt(d.delivery.sent_at)+'</p>'+(d.answers||[]).map((x,i)=>'<div class="survey"><b>'+(i+1)+'. '+esc(x.question)+'</b><br>'+(x.value?esc(x.value):'<span class="muted">Нет ответа</span>')+'</div>').join('');detailModal.style.display='block'}
-closeDetail.onclick=()=>detailModal.style.display='none';refreshReport.onclick=loadReport;reportSurvey.onchange=loadReport;reportFilter.onchange=loadReport;loadReport();
-</script></body></html>
 <script>
 (() => {
-  const surveyName = document.getElementById('name');
-  const introText = document.getElementById('intro');
-  const triggerDays = document.getElementById('days');
-  const schedulerEnabled = document.getElementById('schedulerEnabled');
-  const requireNoRenewal = document.getElementById('renewal');
-  const createButton = document.getElementById('create');
-  const createStatus = document.getElementById('status');
-  const surveyEditorTitle = document.getElementById('surveyEditorTitle');
-  const cancelEdit = document.getElementById('cancelEdit');
-  window.editingSurveyId = null;
   const initData = new URLSearchParams(location.search).get('init_data') || '';
   const clubId = {{ club_id }};
-  const recipientSelectionKey = `survey-recipient-selection:${clubId}`;
-  const operationKey = () => (window.crypto && typeof window.crypto.randomUUID === 'function') ? window.crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
-  const storageGet = key => { try { return localStorage.getItem(key); } catch (_) { return null; } };
-  const storageSet = (key, value) => { try { localStorage.setItem(key, value); } catch (_) {} };
-  const storageRemove = key => { try { localStorage.removeItem(key); } catch (_) {} };
-
-  createButton.onclick = async () => {
-    const questions = [...document.querySelectorAll('.question')].map(card => {
-      const kind = card.querySelector('.question-kind').value;
-      return {
-        text: card.querySelector('.question-text').value.trim(),
-        kind,
-        options: kind === 'text'
-          ? []
-          : [...card.querySelectorAll('.option-value')].map(input => input.value.trim()).filter(Boolean),
-      };
-    });
-    if (!surveyName.value.trim() || !introText.value.trim()) {
-      createStatus.textContent = 'Заполните название и текст приглашения.';
-      return;
-    }
-    if (!questions.length || questions.some(question => !question.text)) {
-      createStatus.textContent = 'У каждого вопроса должен быть заполнен текст.';
-      return;
-    }
-    const form = new FormData();
-    form.append('club_id', clubId);
-    form.append('init_data', initData);
-    form.append('name', surveyName.value.trim());
-    form.append('intro_text', introText.value.trim());
-    if (schedulerEnabled.checked) form.append('trigger_days', triggerDays.value);
-    form.append('scheduler_enabled', schedulerEnabled.checked ? '1' : '0');
-    form.append('require_no_renewal', requireNoRenewal.checked ? '1' : '0');
-    form.append('disciplines', JSON.stringify([...document.querySelectorAll('.discipline:checked')].map(x => x.value)));
-    form.append('tariffs', JSON.stringify([...document.querySelectorAll('.tariff:checked')].map(x => x.value)));
-    form.append('questions', JSON.stringify(questions));
-    createButton.disabled = true;
-    createStatus.textContent = window.editingSurveyId ? 'Сохранение настроек…' : 'Создание опроса…';
-    try {
-      const endpoint = window.editingSurveyId ? `/webapp/admin-surveys/${window.editingSurveyId}/edit` : '/webapp/admin-surveys/create';
-      if (window.editingSurveyId) form.append('idempotency_key', `edit:${window.editingSurveyId}:${operationKey()}`);
-      const response = await fetch(endpoint, { method: 'POST', body: form });
-      const payload = await response.json().catch(() => ({}));
-      createStatus.textContent = response.ok
-        ? (window.editingSurveyId ? 'Настройки сохранены.' : 'Опрос создан.')
-        : (payload.detail || `Ошибка создания (${response.status}).`);
-      if (response.ok) setTimeout(() => location.reload(), 250);
-    } catch (error) {
-      createStatus.textContent = `Ошибка сети: ${error.message}`;
-    } finally {
-      createButton.disabled = false;
-    }
-  };
-  cancelEdit.onclick = () => location.reload();
-})();
-</script>
-<script>
-// Обновляем отчёт без перезагрузки страницы, пока вкладка открыта.
-setInterval(() => {
-  if (document.visibilityState === 'visible' && typeof loadReport === 'function') {
-    loadReport().catch(() => {});
-  }
-}, 10000);
-</script>
-<script>
-(() => {
-  // Этот блок отвечает за действия сохранённых опросов. Он намеренно
-  // содержит собственные ссылки на редактор и storage: первый скрипт
-  // страницы находится в другом IIFE и не экспортирует эти переменные.
-  const surveyEditor = document.getElementById('surveyEditor');
-  const surveyName = document.getElementById('name');
-  const introText = document.getElementById('intro');
-  const triggerDays = document.getElementById('days');
-  const schedulerEnabled = document.getElementById('schedulerEnabled');
-  const requireNoRenewal = document.getElementById('renewal');
-  const createButton = document.getElementById('create');
-  const createStatus = document.getElementById('status');
-  const surveyEditorTitle = document.getElementById('surveyEditorTitle');
-  const cancelEdit = document.getElementById('cancelEdit');
-  const builder = document.getElementById('questionBuilder');
-  const operationKey = () => (window.crypto && typeof window.crypto.randomUUID === 'function')
-    ? window.crypto.randomUUID()
-    : `${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
-  const storageGet = key => { try { return window.localStorage.getItem(key); } catch (_) { return null; } };
-  const storageSet = (key, value) => { try { window.localStorage.setItem(key, value); } catch (_) {} };
-  const storageRemove = key => { try { window.localStorage.removeItem(key); } catch (_) {} };
-  const recipientList = document.getElementById('recipientList');
-  const recipientSearch = document.getElementById('recipientSearch');
-  const initData = new URLSearchParams(location.search).get('init_data') || '';
-  const clubId = {{ club_id }};
-  const recipientSelectionKey = `survey-recipient-selection:${clubId}`;
-  let resendContext = null;
-  let resendSelectedIds = new Set();
-  const recipientNames = new Map();
-  const savedRecipientIds = () => new Set(JSON.parse(storageGet(recipientSelectionKey) || '[]').map(String));
+  const $ = id => document.getElementById(id);
+  const editor = $('surveyEditor'), builder = $('questionBuilder');
   const html = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-  function renderSavedPreview() {
-    const ids = [...savedRecipientIds()];
-    const preview = document.getElementById('selectedRecipientsPreview');
-    if (!preview) return;
-    preview.className = ids.length ? 'selected-preview' : 'selected-preview muted';
-    preview.innerHTML = ids.length
-      ? `<b>Выбрано: ${ids.length}</b><br><span class="muted">${ids.map((id, i) => `${i + 1}. ${html(recipientNames.get(id) || `Атлет #${id}`)}`).join('<br>')}</span>`
-      : 'Выбранные атлеты не выбраны';
+  const fmt = value => value ? new Date(value).toLocaleString('ru-RU') : '—';
+  const operationKey = () => (window.crypto?.randomUUID ? window.crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
+  const storageKey = `survey-recipient-selection:${clubId}`;
+  const savedRecipientIds = () => new Set(JSON.parse(localStorage.getItem(storageKey) || '[]').map(String));
+  const getStoredIds = savedRecipientIds;
+  const setStoredIds = ids => localStorage.setItem(storageKey, JSON.stringify([...ids]));
+  let editingSurveyId = null, actionContext = null, selectedIds = new Set(), recipientNames = new Map();
+
+  function renderSelectedPreview() {
+    $('selectedRecipientsPreview').innerHTML = selectedIds.size
+      ? `<b>Выбрано: ${selectedIds.size}</b><br>${[...selectedIds].map((id, i) => `${i + 1}. ${html(recipientNames.get(String(id)) || `Атлет #${id}`)}`).join('<br>')}`
+      : 'Клиенты не выбраны';
   }
-  function renderResendPreview() {
-    const preview = document.getElementById('resendSelectedPreview');
-    if (!preview) return;
-    const ids = [...resendSelectedIds];
-    preview.innerHTML = ids.length
-      ? `<b>Получателей: ${ids.length}</b><br><span class="muted">${ids.map((id, i) => `${i + 1}. ${html(recipientNames.get(String(id)) || `Атлет #${id}`)}`).join('<br>')}</span>`
-      : '<span class="muted">Получатели не выбраны</span>';
-  }
-  async function loadRecipients() {
-    const query = new URLSearchParams({club_id: clubId, init_data: initData, q: recipientSearch.value});
-    const response = await fetch('/webapp/admin-surveys/students?' + query);
-    const payload = await response.json();
-    if (!response.ok) { recipientList.textContent = payload.detail || 'Не удалось загрузить клиентов'; return; }
-    (payload.students || []).forEach(student => recipientNames.set(String(student.id), student.name));
-    recipientList.innerHTML = (payload.students || []).map(student => `<label class="choice"><input type="checkbox" class="recipient" value="${student.id}"><span>${html(student.name)} · ${html(student.discipline || 'без дисциплины')} · получателей: ${student.recipient_count}</span></label>`).join('') || '<span class="muted">Клиенты не найдены</span>';
-    const saved = savedRecipientIds();
-    document.querySelectorAll('.recipient').forEach(input => { input.checked = saved.has(input.value); });
-    renderSavedPreview();
-  }
-  window.sendSavedSurvey = async (surveyId, mode) => {
-    if (mode === 'selected') {
-      resendSelectedIds = new Set([...savedRecipientIds()].map(Number));
-      resendContext = {surveyId, target: 'selected', action: 'send'};
-      document.getElementById('resendModalTitle').textContent = resendSelectedIds.size ? 'Проверка получателей' : 'Выберите получателей';
-      document.getElementById('resendModalHint').textContent = resendSelectedIds.size
-        ? 'Это именно сохранённый список выбранных атлетов. При необходимости его можно скорректировать ниже.'
-        : 'Сохранённого списка нет. Выберите атлетов сейчас — опрос уже создан и будет отправлен только после подтверждения.';
-      document.getElementById('resendSearch').value = '';
-      document.getElementById('resendStatus').textContent = '';
-      renderResendPreview();
-      document.getElementById('resendModal').style.display = 'block';
-      await loadResendRecipients();
-      return;
+  function renderSendPreview() {
+    const preview = $('resendSelectedPreview');
+    if (actionContext?.action === 'resend') {
+      preview.textContent = actionContext.target === 'failed' ? 'Будут выбраны все недоставленные отправки.' : 'Будут выбраны все непройденные отправки со статусом «отправлен» или «начат».';
+    } else {
+      preview.innerHTML = selectedIds.size ? `<b>Получателей: ${selectedIds.size}</b>` : 'Получатели не выбраны';
     }
-    const selectedIds = new Set(JSON.parse(storageGet(recipientSelectionKey) || '[]').map(Number));
-    document.querySelectorAll('.recipient').forEach(input => { if (input.checked) selectedIds.add(Number(input.value)); else selectedIds.delete(Number(input.value)); });
-    const selected = [...selectedIds];
-    if (mode === 'selected' && !selected.length) return alert('Раскройте список клиентов и выберите хотя бы одного.');
-    const label = mode === 'all' ? 'всем клиентам' : mode === 'filters' ? 'клиентам по фильтрам' : 'выбранным клиентам';
-    if (!confirm(`Отправить сохранённый опрос ${label}?`)) return;
-    const form = new FormData();
-    form.append('club_id', clubId); form.append('init_data', initData); form.append('mode', mode);
-    form.append('student_ids', JSON.stringify(selected));
-    form.append('idempotency_key', `${surveyId}:${mode}:${operationKey()}`);
-    try {
-      const response = await fetch(`/webapp/admin-surveys/${surveyId}/send`, {method:'POST', body:form});
-      const payload = await response.json().catch(() => ({}));
-      alert(response.ok ? `Отправлено: ${payload.sent}, ошибок: ${payload.failed || 0}` : (payload.detail || 'Ошибка отправки'));
-      if (response.ok) { storageRemove(recipientSelectionKey); location.reload(); }
-    } catch (error) { alert(`Ошибка сети: ${error.message}`); }
-  };
-  async function loadResendRecipients() {
-    const query = new URLSearchParams({club_id: clubId, init_data: initData, q: document.getElementById('resendSearch').value});
-    const response = await fetch('/webapp/admin-surveys/students?' + query);
-    const payload = await response.json().catch(() => ({}));
-    const list = document.getElementById('resendList');
-    if (!response.ok) { list.textContent = payload.detail || 'Не удалось загрузить атлетов'; return; }
-    (payload.students || []).forEach(student => recipientNames.set(String(student.id), student.name));
-    list.innerHTML = (payload.students || []).map(student => `<label class="choice"><input type="checkbox" class="resend-recipient" value="${student.id}" ${resendSelectedIds.has(Number(student.id)) ? 'checked' : ''}><span>${html(student.name)} · ${html(student.discipline || 'без дисциплины')} · получателей: ${student.recipient_count}</span></label>`).join('') || '<span class="muted">Атлеты не найдены</span>';
-    renderResendPreview();
   }
-  window.resendSurvey = async (surveyId, target) => {
-    resendContext = {surveyId, target, action: 'send'};
-    resendSelectedIds = new Set();
-    document.getElementById('resendModalTitle').textContent = 'Проверка получателей повторной отправки';
-    document.getElementById('resendModalHint').textContent = 'Выберите получателей повторной отправки и подтвердите список.';
-    document.getElementById('resendSearch').value = '';
-    document.getElementById('resendStatus').textContent = '';
-    document.getElementById('resendModal').style.display = 'block';
-    await loadResendRecipients();
-  };
-  window.configureSurvey = async surveyId => {
-    const query = new URLSearchParams({club_id: clubId, init_data: initData});
-    const response = await fetch(`/webapp/admin-surveys/${surveyId}/settings?${query}`);
-    const settings = await response.json().catch(() => ({}));
-    if (!response.ok) return alert(settings.detail || 'Не удалось загрузить настройки');
-    window.editingSurveyId = surveyId;
-    surveyEditorTitle.textContent = 'Настроить опрос';
-    createButton.textContent = 'Сохранить настройки';
-    cancelEdit.style.display = 'block';
-    surveyName.value = settings.name === 'undefined' ? '' : settings.name;
-    introText.value = settings.intro_text === 'undefined' ? '' : settings.intro_text;
-    schedulerEnabled.checked = Boolean(settings.filters?.scheduler_enabled ?? settings.trigger_days);
-    triggerDays.value = settings.trigger_days || 30;
-    requireNoRenewal.checked = settings.filters?.require_no_renewal !== false;
-    document.querySelectorAll('.discipline').forEach(input => { input.checked = (settings.filters?.disciplines || []).includes(input.value); });
-    document.querySelectorAll('.tariff').forEach(input => { input.checked = (settings.filters?.tariffs || []).includes(input.value); });
-    builder.innerHTML = '';
-    (settings.questions || []).forEach(question => addQuestion(question));
-    document.getElementById('surveyEditor').scrollIntoView({behavior:'smooth', block:'start'});
-  };
-  window.archiveSurvey = async surveyId => {
-    if (!confirm('Архивировать опрос? История и отчёты сохранятся.')) return;
-    const form = new FormData(); form.append('club_id', clubId); form.append('init_data', initData); form.append('idempotency_key', `archive:${surveyId}:${operationKey()}`);
-    const response = await fetch(`/webapp/admin-surveys/${surveyId}/archive`, {method:'POST', body:form});
-    const payload = await response.json().catch(() => ({}));
-    if (!response.ok) return alert(payload.detail || 'Не удалось архивировать опрос');
-    location.reload();
-  };
-  window.toggleSavedSurvey = async (surveyId, button) => {
-    const form = new FormData(); form.append('club_id', clubId); form.append('init_data', initData);
-    const response = await fetch(`/webapp/admin-surveys/${surveyId}/toggle`, {method:'POST', body:form});
-    const payload = await response.json().catch(() => ({}));
-    if (!response.ok) return alert(payload.detail || 'Не удалось изменить статус');
-    button.textContent = payload.is_active ? 'Выключить' : 'Включить';
-  };
-  const savedSurveysToggle = document.getElementById('toggleSavedSurveys');
-  const savedSurveysList = document.getElementById('savedSurveysList');
-  savedSurveysToggle.onclick = () => {
-    const expanded = savedSurveysToggle.getAttribute('aria-expanded') === 'true';
-    savedSurveysToggle.setAttribute('aria-expanded', String(!expanded));
-    savedSurveysList.hidden = expanded;
-    savedSurveysToggle.querySelector('span').textContent = expanded ? '▾' : '▴';
-  };
-  const archivedSurveysToggle = document.getElementById('toggleArchivedSurveys');
-  const archivedSurveysList = document.getElementById('archivedSurveysList');
-  archivedSurveysToggle.onclick = () => {
-    const expanded = archivedSurveysToggle.getAttribute('aria-expanded') === 'true';
-    archivedSurveysToggle.setAttribute('aria-expanded', String(!expanded));
-    archivedSurveysList.hidden = expanded;
-    archivedSurveysToggle.querySelector('span').textContent = expanded ? '▾' : '▴';
-  };
-  document.getElementById('resendSearch').addEventListener('input', () => loadResendRecipients().catch(error => { document.getElementById('resendList').textContent = error.message; }));
-  document.getElementById('resendList').addEventListener('change', event => {
-    if (!event.target.classList.contains('resend-recipient')) return;
-    const id = Number(event.target.value);
-    if (event.target.checked) resendSelectedIds.add(id); else resendSelectedIds.delete(id);
-    renderResendPreview();
-  });
-  document.getElementById('cancelResend').onclick = () => { document.getElementById('resendModal').style.display = 'none'; };
-  document.getElementById('confirmResend').onclick = async () => {
-    if (!resendContext || !resendSelectedIds.size) { document.getElementById('resendStatus').textContent = 'Выберите хотя бы одного атлета.'; return; }
-    const button = document.getElementById('confirmResend');
-    button.disabled = true;
-    const form = new FormData();
-    form.append('club_id', clubId); form.append('init_data', initData); form.append('mode', 'selected');
-    form.append('student_ids', JSON.stringify([...resendSelectedIds]));
-    form.append('idempotency_key', `${resendContext.surveyId}:${resendContext.action === 'send' && resendContext.target === 'selected' ? 'selected' : `resend:${resendContext.target}`}:${operationKey()}`);
-    try {
-      const response = await fetch(`/webapp/admin-surveys/${resendContext.surveyId}/send`, {method:'POST', body:form});
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) { document.getElementById('resendStatus').textContent = payload.detail || 'Ошибка повторной отправки'; return; }
-      const prefix = resendContext.target === 'selected' ? 'Отправлено' : 'Повторно отправлено';
-      alert(`${prefix}: ${payload.sent}, ошибок: ${payload.failed || 0}, без получателя: ${payload.skipped || 0}`);
-      location.reload();
-    } catch (error) { document.getElementById('resendStatus').textContent = `Ошибка сети: ${error.message}`; }
-    finally { button.disabled = false; }
-  };
-  recipientSearch.addEventListener('input', () => loadRecipients().catch(error => { recipientList.textContent = error.message; }));
-  recipientList.addEventListener('change', event => {
-    if (!event.target.classList.contains('recipient')) return;
-    const selected = new Set(JSON.parse(storageGet(recipientSelectionKey) || '[]').map(String));
-    if (event.target.checked) selected.add(event.target.value); else selected.delete(event.target.value);
-    storageSet(recipientSelectionKey, JSON.stringify([...selected]));
-    renderSavedPreview();
-  });
-  document.getElementById('selectAllRecipients').onclick = () => {
-    const selected = new Set(JSON.parse(storageGet(recipientSelectionKey) || '[]').map(String));
-    document.querySelectorAll('.recipient').forEach(input => { input.checked = true; selected.add(input.value); });
-    storageSet(recipientSelectionKey, JSON.stringify([...selected]));
-    renderSavedPreview();
-  };
-  const recipientPicker = document.getElementById('recipientSearch')?.closest('details');
-  if (savedRecipientIds().size && recipientPicker) recipientPicker.open = true;
-  loadRecipients().catch(error => { recipientList.textContent = error.message; });
+  function addQuestion(data = {text:'', kind:'single', options:['Да','Нет']}) {
+    const card = document.createElement('div'); card.className = 'question';
+    card.innerHTML = `<div class="question-head"><b>Вопрос</b><button type="button" class="remove-question">Удалить</button></div><input class="question-text" placeholder="Например: Удобно ли вам время занятий?"><select class="question-kind"><option value="single">Один вариант ответа</option><option value="multi">Несколько вариантов</option><option value="scale">Оценка 1–5</option><option value="text">Свободный текст</option></select><div class="options"></div><button type="button" class="add-option">＋ Добавить вариант</button>`;
+    card.querySelector('.question-text').value = data.text || '';
+    const kind = card.querySelector('.question-kind'), options = card.querySelector('.options'), addOption = card.querySelector('.add-option');
+    kind.value = data.kind || 'single';
+    function renderOptions() {
+      options.innerHTML = ''; const values = kind.value === 'scale' ? ['1','2','3','4','5'] : (data.options?.length ? data.options : ['Да','Нет']);
+      addOption.style.display = kind.value === 'text' || kind.value === 'scale' ? 'none' : 'block';
+      if (kind.value === 'text' || kind.value === 'scale') return;
+      values.forEach(value => { const row = document.createElement('div'); row.className = 'option-row'; row.innerHTML = `<input class="option-value" value="${html(value)}"><button type="button">×</button>`; row.querySelector('button').onclick = () => row.remove(); options.appendChild(row); });
+    }
+    kind.onchange = () => { data.options = []; renderOptions(); };
+    addOption.onclick = () => { const row = document.createElement('div'); row.className = 'option-row'; row.innerHTML = '<input class="option-value" placeholder="Вариант ответа"><button type="button">×</button>'; row.querySelector('button').onclick = () => row.remove(); options.appendChild(row); };
+    card.querySelector('.remove-question').onclick = () => card.remove(); builder.appendChild(card); renderOptions();
+  }
+  function collectQuestions() { return [...document.querySelectorAll('.question')].map(card => { const kind = card.querySelector('.question-kind').value; return {text: card.querySelector('.question-text').value.trim(), kind, options: ['text','scale'].includes(kind) ? [] : [...card.querySelectorAll('.option-value')].map(input => input.value.trim()).filter(Boolean)}; }); }
+  function setEditorMode(settings = null) {
+    editingSurveyId = settings?.id || null; $('surveyEditorTitle').textContent = settings ? 'Создать новую версию опроса' : 'Создать опрос'; $('create').textContent = settings ? 'Создать новую версию' : 'Создать опрос'; $('cancelEdit').style.display = settings ? 'block' : 'none';
+    $('name').value = settings?.name || ''; $('intro').value = settings?.intro_text || ''; $('schedulerEnabled').checked = Boolean(settings ? (settings.filters?.scheduler_enabled ?? settings.trigger_days) : true); $('days').value = settings?.trigger_days || 30; $('renewal').checked = settings ? settings.filters?.require_no_renewal !== false : true;
+    document.querySelectorAll('.discipline').forEach(input => input.checked = (settings?.filters?.disciplines || []).includes(input.value)); document.querySelectorAll('.tariff').forEach(input => input.checked = (settings?.filters?.tariffs || []).includes(input.value)); builder.innerHTML = ''; (settings?.questions || []).forEach(addQuestion); if (!settings) addQuestion();
+  }
+  async function saveSurvey() {
+    const form = new FormData(); form.append('club_id', clubId); form.append('init_data', initData); form.append('name', $('name').value); form.append('intro_text', $('intro').value); form.append('scheduler_enabled', $('schedulerEnabled').checked ? '1' : '0'); if ($('schedulerEnabled').checked) form.append('trigger_days', $('days').value); form.append('require_no_renewal', $('renewal').checked ? '1' : '0'); form.append('disciplines', JSON.stringify([...document.querySelectorAll('.discipline:checked')].map(x => x.value))); form.append('tariffs', JSON.stringify([...document.querySelectorAll('.tariff:checked')].map(x => x.value))); form.append('questions', JSON.stringify(collectQuestions())); if (editingSurveyId) form.append('idempotency_key', `edit:${editingSurveyId}:${operationKey()}`);
+    const endpoint = editingSurveyId ? `/webapp/admin-surveys/${editingSurveyId}/edit` : '/webapp/admin-surveys/create'; $('create').disabled = true; $('status').textContent = 'Сохраняю…'; try { const response = await fetch(endpoint, {method:'POST', body:form}); const payload = await response.json().catch(() => ({})); if (!response.ok) throw new Error(payload.detail || 'Не удалось сохранить опрос'); $('status').textContent = editingSurveyId ? 'Создана новая версия. Старая версия отправлена в архив.' : 'Опрос создан.'; setTimeout(() => location.reload(), 500); } catch (error) { $('status').textContent = error.message; $('create').disabled = false; }
+  }
+  async function loadRecipients() { const query = new URLSearchParams({club_id: clubId, init_data: initData, q: $('recipientSearch').value}); const response = await fetch('/webapp/admin-surveys/students?' + query); const payload = await response.json().catch(() => ({})); if (!response.ok) { $('recipientList').textContent = payload.detail || 'Не удалось загрузить клиентов'; return; } (payload.students || []).forEach(student => recipientNames.set(String(student.id), student.name)); $('recipientList').innerHTML = (payload.students || []).map(student => `<label class="choice"><input type="checkbox" class="recipient" value="${student.id}" ${selectedIds.has(String(student.id)) ? 'checked' : ''}><span>${html(student.name)} · ${html(student.discipline || 'без дисциплины')} · получателей: ${student.recipient_count}</span></label>`).join('') || '<span class="muted">Клиенты не найдены</span>'; renderSelectedPreview(); }
+  async function openSend(surveyId, mode) { selectedIds = getStoredIds(); actionContext = {surveyId, mode, action:'send'}; $('sendModalTitle').textContent = 'Проверка получателей'; $('sendModalHint').textContent = mode === 'all' ? 'Будут отправлены все клиенты клуба.' : mode === 'filters' ? 'Будут отправлены клиенты по дисциплине, тарифу и другим фильтрам опроса.' : 'Проверьте сохранённый список клиентов перед отправкой.'; $('sendSearch').style.display = 'block'; $('sendSearch').value = ''; $('sendStatus').textContent = ''; $('sendList').style.display = mode === 'all' || mode === 'filters' ? 'none' : 'block'; $('sendModal').style.display = 'block'; renderSendPreview(); if (mode === 'selected') await loadRecipients(); }
+  window.sendSavedSurvey = (surveyId, mode) => openSend(surveyId, mode).catch(error => $('sendStatus').textContent = error.message);
+  window.resendSurvey = async (surveyId, target) => { actionContext = {surveyId, target, action:'resend'}; $('sendModalTitle').textContent = target === 'failed' ? 'Повторить недоставленным' : 'Повторить непройденным'; $('sendModalHint').textContent = 'Сервер сам выберет нужную категорию отправок. Здесь нельзя случайно изменить список получателей.'; $('sendSearch').style.display = 'none'; $('sendList').style.display = 'none'; $('sendStatus').textContent = ''; $('sendModal').style.display = 'block'; renderSendPreview(); };
+  async function confirmSend() { const context = actionContext; if (!context) return; const button = $('confirmSend'); button.disabled = true; const form = new FormData(); form.append('club_id', clubId); form.append('init_data', initData); form.append('idempotency_key', `${context.action}:${context.surveyId}:${operationKey()}`); if (context.action === 'resend') { form.append('target', context.target); } else { const ids = [...selectedIds].map(Number); if (context.mode === 'selected' && !ids.length) { $('sendStatus').textContent = 'Выберите хотя бы одного клиента.'; button.disabled = false; return; } form.append('mode', context.mode); form.append('student_ids', JSON.stringify(ids)); }
+    try { const endpoint = context.action === 'resend' ? `/webapp/admin-surveys/${context.surveyId}/resend` : `/webapp/admin-surveys/${context.surveyId}/send`; const response = await fetch(endpoint, {method:'POST', body:form}); const payload = await response.json().catch(() => ({})); if (!response.ok) throw new Error(payload.detail || 'Ошибка отправки'); alert(`${context.action === 'resend' ? 'Повторно отправлено' : 'Отправлено'}: ${payload.sent}, ошибок: ${payload.failed || 0}, пропущено: ${payload.skipped || 0}`); localStorage.removeItem(storageKey); location.reload(); } catch (error) { $('sendStatus').textContent = error.message; button.disabled = false; }
+  }
+  window.configureSurvey = async surveyId => { const query = new URLSearchParams({club_id: clubId, init_data: initData}); const response = await fetch(`/webapp/admin-surveys/${surveyId}/settings?${query}`); const settings = await response.json().catch(() => ({})); if (!response.ok) return alert(settings.detail || 'Не удалось загрузить опрос'); setEditorMode({...settings, id: surveyId}); editor.scrollIntoView({behavior:'smooth'}); };
+  window.archiveSurvey = async surveyId => { if (!confirm('Архивировать опрос? История и отчёты сохранятся.')) return; const form = new FormData(); form.append('club_id', clubId); form.append('init_data', initData); form.append('idempotency_key', `archive:${surveyId}:${operationKey()}`); const response = await fetch(`/webapp/admin-surveys/${surveyId}/archive`, {method:'POST', body:form}); const payload = await response.json().catch(() => ({})); if (!response.ok) return alert(payload.detail || 'Не удалось архивировать опрос'); location.reload(); };
+  window.toggleSavedSurvey = async (surveyId, button) => { const form = new FormData(); form.append('club_id', clubId); form.append('init_data', initData); const response = await fetch(`/webapp/admin-surveys/${surveyId}/toggle`, {method:'POST', body:form}); const payload = await response.json().catch(() => ({})); if (!response.ok) return alert(payload.detail || 'Не удалось изменить статус'); button.textContent = payload.is_active ? 'Выключить' : 'Включить'; };
+  function renderSummary(items) { $('reportSummary').innerHTML = items?.length ? items.map(item => `<div class="survey"><b>${html(item.survey_name)}</b><br>${html(item.question)}<div>${(item.options || []).map(o => { const ids = (o.respondents || []).map(row => row.student_id).filter(Boolean); const broadcast = ids.length ? '<a class="answer-broadcast" href="/webapp/admin-broadcast?club_id={{club_id}}&student_ids='+encodeURIComponent(ids.join(','))+'&init_data='+encodeURIComponent(initData)+'">В персональную рассылку</a>' : ''; return `<details class="answer-breakdown"><summary>${html(o.value)} <b>${o.count} (${o.percent}%)</b>${broadcast}</summary>${(o.respondents || []).map(row => `<div class="answer-respondent">${html(row.student_name)}${row.recipient_name && row.recipient_name !== row.student_name ? ` · ${html(row.recipient_name)}` : ''}</div>`).join('') || '<div class="muted">Пока никто не выбрал этот вариант.</div>'}</details>`; }).join('')}</div><span class="muted">Ответов: ${item.total_answers}</span></div>`).join('') : 'Нет завершённых ответов для сводки.'; }
+  async function loadReport() { $('reportStatus').textContent = 'Загрузка…'; const query = new URLSearchParams({club_id: clubId, init_data: initData, status: $('reportFilter').value}); if ($('reportSurvey').value) query.set('survey_id', $('reportSurvey').value); const response = await fetch('/webapp/admin-surveys/report?' + query); const payload = await response.json().catch(() => ({})); if (!response.ok) throw new Error(payload.detail || 'Ошибка отчёта'); $('reportStatus').textContent = `Показано: ${payload.total}`; renderSummary(payload.summary || []); $('reportRows').innerHTML = (payload.rows || []).map(row => `<div class="survey" data-id="${row.id}" style="cursor:pointer"><b>${html(row.student_name)}</b> · ${html(row.recipient_name)}<br><span class="muted">${html(row.survey_name)} · ${fmt(row.sent_at)} · ${html(row.status)} · ответов: ${row.answer_count}</span></div>`).join('') || '<p class="muted">Отправок пока нет</p>'; document.querySelectorAll('#reportRows [data-id]').forEach(row => row.onclick = () => showDetail(row.dataset.id)); }
+  async function showDetail(id) { const response = await fetch(`/webapp/admin-surveys/report/${id}?club_id=${clubId}&init_data=${encodeURIComponent(initData)}`); const payload = await response.json().catch(() => ({})); if (!response.ok) return alert(payload.detail || 'Не удалось загрузить ответы'); $('detailBody').innerHTML = `<h2>${html(payload.delivery.student_name)}</h2><p class="muted">Получатель: ${html(payload.delivery.recipient_name)} · ${html(payload.delivery.survey_name)}<br>Статус: ${html(payload.delivery.status)} · отправлено: ${fmt(payload.delivery.sent_at)}</p>` + (payload.answers || []).map((answer, index) => `<div class="survey"><b>${index + 1}. ${html(answer.question)}</b><br>${answer.value ? html(answer.value) : '<span class="muted">Нет ответа</span>'}</div>`).join(''); $('detailModal').style.display = 'block'; }
+  $('create').onclick = saveSurvey; $('addQuestion').onclick = () => addQuestion(); $('cancelEdit').onclick = () => { setEditorMode(); }; $('refreshReport').onclick = () => loadReport().catch(error => $('reportStatus').textContent = error.message); $('reportSurvey').onchange = () => loadReport().catch(error => $('reportStatus').textContent = error.message); $('reportFilter').onchange = () => loadReport().catch(error => $('reportStatus').textContent = error.message); $('closeDetail').onclick = () => $('detailModal').style.display = 'none'; $('cancelSend').onclick = () => $('sendModal').style.display = 'none'; $('confirmSend').onclick = confirmSend;
+  $('sendSearch').oninput = () => loadRecipients().catch(error => $('sendStatus').textContent = error.message); $('sendList').onchange = event => { if (!event.target.classList.contains('recipient')) return; const id = String(event.target.value); event.target.checked ? selectedIds.add(id) : selectedIds.delete(id); setStoredIds(selectedIds); renderSelectedPreview(); renderSendPreview(); }; $('selectAllRecipients').onclick = () => { document.querySelectorAll('.recipient').forEach(input => { input.checked = true; selectedIds.add(String(input.value)); }); setStoredIds(selectedIds); renderSelectedPreview(); renderSendPreview(); };
+  $('toggleSavedSurveys').onclick = () => { const button = $('toggleSavedSurveys'), expanded = button.getAttribute('aria-expanded') === 'true'; button.setAttribute('aria-expanded', String(!expanded)); $('savedSurveysList').hidden = expanded; button.querySelector('span').textContent = expanded ? '▾' : '▴'; }; $('toggleArchivedSurveys').onclick = () => { const button = $('toggleArchivedSurveys'), expanded = button.getAttribute('aria-expanded') === 'true'; button.setAttribute('aria-expanded', String(!expanded)); $('archivedSurveysList').hidden = expanded; button.querySelector('span').textContent = expanded ? '▾' : '▴'; };
+  setEditorMode(); loadRecipients().catch(error => $('recipientList').textContent = error.message); loadReport().catch(error => $('reportStatus').textContent = error.message); setInterval(() => { if (document.visibilityState === 'visible') loadReport().catch(() => {}); }, 10000);
 })();
 </script>
-<script>
-const originalRenderSummary=window.renderSummary;
-if(originalRenderSummary){window.renderSummary=function(items){originalRenderSummary(items);document.querySelectorAll('#reportSummary .answer-breakdown').forEach((details,index)=>{const option=items.flatMap(item=>item.options||[])[index];const ids=(option?.respondents||[]).map(row=>row.student_id).filter(Boolean);if(ids.length){const link=document.createElement('a');link.className='answer-broadcast';const initData=new URLSearchParams(location.search).get('init_data')||'';link.href='/webapp/admin-broadcast?club_id={{club_id}}&student_ids='+encodeURIComponent(ids.join(','))+'&init_data='+encodeURIComponent(initData);link.textContent='В персональную рассылку';details.appendChild(link)}})}};
-</script>
-<script>
-document.addEventListener('DOMContentLoaded',()=>{const move=()=>document.querySelectorAll('.answer-broadcast').forEach(link=>{link.style.display='inline-block';link.style.marginLeft='12px';link.style.padding='3px 8px';link.style.border='1px solid #777';link.style.borderRadius='7px';link.style.color='inherit';link.style.textDecoration='none';const summary=link.closest('details')?.querySelector('summary');if(summary&&!summary.contains(link))summary.appendChild(link)});move();new MutationObserver(move).observe(document.getElementById('reportSummary')||document.body,{childList:true,subtree:true});});
-</script>
+</body></html>

@@ -12,7 +12,7 @@ from database.db import Club, Student, Survey, SurveyAnswer
 from handlers.states import SurveyStates
 from services.bot_registry import bots_dict
 from services.delivery import telegram_call
-from services.surveys import load_delivery, _question_keyboard
+from services.surveys import load_delivery, _multi_question_keyboard, _question_keyboard
 
 router = Router()
 
@@ -62,6 +62,11 @@ async def _send_question(callback: types.CallbackQuery, delivery, questions, ses
             await state.update_data(delivery_id=delivery.id, question_id=question.id)
             await state.set_state(SurveyStates.waiting_for_text)
         await callback.message.answer(question.text)
+    elif question.kind == "multi":
+        await callback.message.answer(
+            f"{question.text}\n\nВыберите все подходящие варианты и нажмите «Готово».",
+            reply_markup=_multi_question_keyboard(delivery.id, question),
+        )
     else:
         await callback.message.answer(question.text, reply_markup=_question_keyboard(delivery.id, question))
 
@@ -100,6 +105,68 @@ async def survey_answer(callback: types.CallbackQuery, session: AsyncSession, st
         session.add(SurveyAnswer(delivery_id=delivery.id, survey_id=delivery.survey_id, question_id=question.id, student_id=delivery.student_id, recipient_id=delivery.recipient_id, value=str(options[option_index]), value_json={"option_index": option_index}))
         await session.commit()
     await callback.answer("Ответ сохранён")
+    await _send_question(callback, delivery, questions, session, state)
+
+
+@router.callback_query(F.data.startswith("survey_multi:"))
+async def survey_multi_toggle(callback: types.CallbackQuery, session: AsyncSession, state: FSMContext):
+    _prefix, raw_delivery, raw_question, raw_mask, raw_option = callback.data.split(":", 4)
+    loaded = await load_delivery(session, int(raw_delivery), callback.from_user.id)
+    if not loaded:
+        await callback.answer("Опрос уже завершён или недоступен", show_alert=True)
+        return
+    delivery, _survey, questions = loaded
+    question = next((item for item in questions if item.id == int(raw_question)), None)
+    if not question or question.kind != "multi":
+        await callback.answer("Этот вопрос уже недоступен", show_alert=True)
+        return
+    options = question.options or []
+    option_index = int(raw_option)
+    if option_index < 0 or option_index >= len(options):
+        await callback.answer("Вариант ответа недоступен", show_alert=True)
+        return
+    selected_mask = int(raw_mask) ^ (1 << option_index)
+    await callback.answer()
+    await callback.message.edit_reply_markup(
+        reply_markup=_multi_question_keyboard(delivery.id, question, selected_mask),
+    )
+
+
+@router.callback_query(F.data.startswith("survey_multi_done:"))
+async def survey_multi_done(callback: types.CallbackQuery, session: AsyncSession, state: FSMContext):
+    _prefix, raw_delivery, raw_question, raw_mask = callback.data.split(":", 3)
+    loaded = await load_delivery(session, int(raw_delivery), callback.from_user.id)
+    if not loaded:
+        await callback.answer("Опрос уже завершён или недоступен", show_alert=True)
+        return
+    delivery, _survey, questions = loaded
+    question = next((item for item in questions if item.id == int(raw_question)), None)
+    if not question or question.kind != "multi":
+        await callback.answer("Этот вопрос уже недоступен", show_alert=True)
+        return
+    selected_mask = int(raw_mask)
+    indexes = [index for index in range(len(question.options or [])) if selected_mask & (1 << index)]
+    if not indexes:
+        await callback.answer("Выберите хотя бы один вариант", show_alert=True)
+        return
+    exists = await session.scalar(select(SurveyAnswer.id).where(
+        SurveyAnswer.delivery_id == delivery.id,
+        SurveyAnswer.question_id == question.id,
+    ))
+    if not exists:
+        options = question.options or []
+        session.add(SurveyAnswer(
+            delivery_id=delivery.id,
+            survey_id=delivery.survey_id,
+            question_id=question.id,
+            student_id=delivery.student_id,
+            recipient_id=delivery.recipient_id,
+            value=", ".join(str(options[index]) for index in indexes),
+            value_json={"option_indexes": indexes},
+        ))
+        await session.commit()
+    await callback.answer("Ответ сохранён")
+    await callback.message.edit_reply_markup(reply_markup=None)
     await _send_question(callback, delivery, questions, session, state)
 
 
