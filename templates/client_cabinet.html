@@ -264,14 +264,20 @@ document.querySelectorAll('.birthday-form').forEach(form => form.addEventListene
     const button = form.querySelector('button');
     button.disabled = true;
     const tgData = window.Telegram?.WebApp?.initData || new URLSearchParams(location.search).get('init_data') || '';
-    const response = await fetch('/webapp/client-cabinet/student/birthday', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({init_data: tgData, club_id: {{ club_id }}, student_id: Number(form.dataset.studentId), birthday: form.birthday.value})
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) { alert(data.detail || 'Не удалось сохранить дату рождения'); button.disabled = false; return; }
-    location.reload();
+    try {
+        const response = await fetch('/webapp/client-cabinet/student/birthday', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({init_data: tgData, club_id: {{ club_id }}, student_id: Number(form.dataset.studentId), birthday: form.birthday.value})
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) { alert(data.detail || 'Не удалось сохранить дату рождения'); return; }
+        location.reload();
+    } catch (_) {
+        alert('Ошибка соединения. Попробуйте ещё раз.');
+    } finally {
+        button.disabled = false;
+    }
 }));
 </script>
 <script>
@@ -280,13 +286,19 @@ document.querySelectorAll('.student-profile-form').forEach(form => form.addEvent
     const button = form.querySelector('button');
     button.disabled = true;
     const tgData = window.Telegram?.WebApp?.initData || new URLSearchParams(location.search).get('init_data') || '';
-    const response = await fetch('/webapp/client-cabinet/student/profile', {
-        method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({init_data: tgData, club_id: {{ club_id }}, student_id: Number(form.dataset.studentId), name: form.name.value, birthday: form.birthday.value})
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) { alert(data.detail || 'Не удалось сохранить данные атлета'); button.disabled = false; return; }
-    location.reload();
+    try {
+        const response = await fetch('/webapp/client-cabinet/student/profile', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({init_data: tgData, club_id: {{ club_id }}, student_id: Number(form.dataset.studentId), name: form.name.value, birthday: form.birthday.value})
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) { alert(data.detail || 'Не удалось сохранить данные атлета'); return; }
+        location.reload();
+    } catch (_) {
+        alert('Ошибка соединения. Попробуйте ещё раз.');
+    } finally {
+        button.disabled = false;
+    }
 }));
 </script>
 <script>
@@ -310,10 +322,16 @@ document.querySelectorAll('.reserve-upgrade').forEach(button => button.addEventL
     if (!confirm('Активировать безлимит сейчас? Срок текущего абонемента не увеличится.')) return;
     button.disabled = true;
     const tgData = window.Telegram?.WebApp?.initData || new URLSearchParams(location.search).get('init_data') || '';
-    const response = await fetch('/webapp/client-cabinet/reserve-upgrade', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({init_data:tgData, club_id:{{ club_id }}, order_id:button.dataset.orderId})});
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) { alert(data.detail || 'Не удалось активировать апгрейд'); button.disabled = false; return; }
-    alert(data.message || 'Безлимит активирован'); location.reload();
+    try {
+        const response = await fetch('/webapp/client-cabinet/reserve-upgrade', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({init_data:tgData, club_id:{{ club_id }}, order_id:button.dataset.orderId})});
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) { alert(data.detail || 'Не удалось активировать апгрейд'); return; }
+        alert(data.message || 'Безлимит активирован'); location.reload();
+    } catch (_) {
+        alert('Ошибка соединения. Попробуйте ещё раз.');
+    } finally {
+        button.disabled = false;
+    }
 }));
 </script>
 </body>

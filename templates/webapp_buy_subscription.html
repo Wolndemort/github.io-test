@@ -109,41 +109,52 @@ document.getElementById('create').addEventListener('click', async () => {
   const button = document.getElementById('create');
   if (!(birthdayByStudent[studentSelect.value]||'')) { birthdayNotice.style.display='block'; birthdayStatus.textContent='Сначала укажите дату рождения атлета.'; birthdayInput.focus(); return; }
   button.disabled = true;
-  const items = JSON.parse(localStorage.getItem('speedy_cart') || '[]');
-  const selected = (disciplines[sportSelect.value].tariffs || [])[Number(tariffSelect.value)];
-  items.push({item_type:'subscription', student_id:Number(studentSelect.value), sport_type:sportSelect.value, tariff_idx:Number(tariffSelect.value), quantity:1, name:'Абонемент', price:Number(selected.price)*100});
-  localStorage.setItem('speedy_cart', JSON.stringify(items));
-  button.disabled = false;
-  document.getElementById('msg').innerText = 'Абонемент добавлен в корзину. Можно продолжать покупки.';
+  try {
+    const items = JSON.parse(localStorage.getItem('speedy_cart') || '[]');
+    const selected = (disciplines[sportSelect.value].tariffs || [])[Number(tariffSelect.value)];
+    if (!selected) throw new Error('Тариф недоступен');
+    items.push({item_type:'subscription', student_id:Number(studentSelect.value), sport_type:sportSelect.value, tariff_idx:Number(tariffSelect.value), quantity:1, name:'Абонемент', price:Number(selected.price)*100});
+    localStorage.setItem('speedy_cart', JSON.stringify(items));
+    document.getElementById('msg').innerText = 'Абонемент добавлен в корзину. Можно продолжать покупки.';
+  } catch (error) {
+    document.getElementById('msg').innerText = error.message || 'Не удалось добавить тариф в корзину.';
+  } finally {
+    button.disabled = false;
+  }
 });
 document.getElementById('buyNow').addEventListener('click', async () => {
   const button = document.getElementById('buyNow');
   if (!(birthdayByStudent[studentSelect.value]||'')) { birthdayNotice.style.display='block'; birthdayStatus.textContent='Сначала укажите дату рождения атлета.'; birthdayInput.focus(); return; }
   button.disabled = true;
-  const payload = {
-    init_data: window.Telegram?.WebApp?.initData || '',
-    club_id: {{ club_id }},
-    student_id: Number(studentSelect.value),
-    sport_type: sportSelect.value,
-    tariff_idx: Number(tariffSelect.value),
-    payment_method: document.getElementById('payment_method').value,
-  };
-  const res = await fetch('/webapp/client-cabinet/buy-subscription', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify(payload),
-  });
-  const data = await res.json();
-  if (res.ok && data.payment_url) {
-    const tg = window.Telegram?.WebApp;
-    if (tg?.openLink) tg.openLink(data.payment_url, {try_instant_view: false});
-    else location.href = data.payment_url;
-  } else if (res.ok && data.charged) {
-    document.getElementById('msg').innerText = data.message || 'Оплата прошла по сохраненной карте.';
-  } else if (res.ok && data.review_required) {
-    document.getElementById('msg').innerText = data.message || 'Заявка отправлена администратору.';
-  } else {
-    alert(data.detail?.message || data.detail || 'Ошибка');
+  try {
+    const payload = {
+      init_data: window.Telegram?.WebApp?.initData || '',
+      club_id: {{ club_id }},
+      student_id: Number(studentSelect.value),
+      sport_type: sportSelect.value,
+      tariff_idx: Number(tariffSelect.value),
+      payment_method: document.getElementById('payment_method').value,
+    };
+    const res = await fetch('/webapp/client-cabinet/buy-subscription', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.payment_url) {
+      const tg = window.Telegram?.WebApp;
+      if (tg?.openLink) tg.openLink(data.payment_url, {try_instant_view: false});
+      else location.href = data.payment_url;
+    } else if (res.ok && data.charged) {
+      document.getElementById('msg').innerText = data.message || 'Оплата прошла по сохраненной карте.';
+    } else if (res.ok && data.review_required) {
+      document.getElementById('msg').innerText = data.message || 'Заявка отправлена администратору.';
+    } else {
+      alert(data.detail?.message || data.detail || 'Ошибка');
+    }
+  } catch (_) {
+    alert('Ошибка соединения. Попробуйте ещё раз.');
+  } finally {
     button.disabled = false;
   }
 });

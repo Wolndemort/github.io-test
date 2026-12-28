@@ -76,13 +76,19 @@ document.querySelectorAll('.delete-op').forEach(button=>button.onclick=async()=>
 document.querySelectorAll('.reverse-op').forEach(button=>button.onclick=async()=>{
   if(!confirm('Сторнировать эту операцию? Исходная запись останется в журнале, будет создана обратная операция.')) return;
   button.disabled=true;
+  try {
   const r=await fetch('/admin/cash/entries/'+button.dataset.id+'/reverse',{
     method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({init_data:tg.initData,club_id:{{club_id}}})
   });
   const d=await r.json().catch(()=>({}));
-  if(!r.ok){button.disabled=false;return alert(d.detail||'Не удалось сторнировать операцию');}
+  if(!r.ok)return alert(d.detail||'Не удалось сторнировать операцию');
   location.reload();
+  } catch (_) {
+    alert('Ошибка соединения. Попробуйте ещё раз.');
+  } finally {
+    button.disabled=false;
+  }
 });
 document.querySelectorAll('.delete-sale').forEach(button=>button.onclick=async()=>{
   if(!confirm('Удалить эту наличную продажу? Товар вернётся на остаток.')) return;
@@ -93,6 +99,7 @@ let cashEntryIdempotencyKey=null;
 const addButton=document.getElementById('add');
 if(addButton) addButton.onclick=async()=>{
   addButton.disabled=true;
+  try {
   cashEntryIdempotencyKey=cashEntryIdempotencyKey||((window.crypto&&crypto.randomUUID)?crypto.randomUUID():`${Date.now()}-${Math.random().toString(36).slice(2)}`);
   const r=await fetch('/admin/cash/entries',{
     method:'POST',
@@ -106,10 +113,15 @@ if(addButton) addButton.onclick=async()=>{
       description:description.value,
       idempotency_key:cashEntryIdempotencyKey
     })
-  }),d=await r.json();
-  if(!r.ok){addButton.disabled=false;return alert(d.detail||'Ошибка');}
+  }),d=await r.json().catch(()=>({}));
+  if(!r.ok)return alert(d.detail||'Ошибка');
   cashEntryIdempotencyKey=null;
   location.reload();
+  } catch (_) {
+    alert('Ошибка соединения. Попробуйте ещё раз.');
+  } finally {
+    addButton.disabled=false;
+  }
 }
 </script>
 </html>

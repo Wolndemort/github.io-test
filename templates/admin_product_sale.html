@@ -201,6 +201,7 @@ historyClearEl.onclick=()=>{
 document.getElementById('pay').onclick=async()=>{
   const b=document.getElementById('pay');
   b.disabled=true;
+  try {
   saleIdempotencyKey=saleIdempotencyKey||((window.crypto&&crypto.randomUUID)?crypto.randomUUID():`${Date.now()}-${Math.random().toString(36).slice(2)}`);
   const r=await fetch('/webapp/admin-product-sale',{
     method:'POST',
@@ -214,10 +215,9 @@ document.getElementById('pay').onclick=async()=>{
       ,discount_ids:[...document.getElementById('discount').selectedOptions].map(o=>Number(o.value))
     })
   });
-  const d=await r.json();
+  const d=await r.json().catch(()=>({}));
   if(!r.ok){
     alert(d.detail||'Ошибка продажи');
-    b.disabled=false;
     return;
   }
   alert('Продажа оформлена: ' + (cart.size ? [...cart].map(([productId, quantity]) => {
@@ -225,6 +225,11 @@ document.getElementById('pay').onclick=async()=>{
     return p ? `${p.name} × ${quantity}` : `${productId} × ${quantity}`;
   }).join(', ') : 'без позиций') + '. Сумма ' + (Number(d.total_kopecks || d.total_kopeks || 0)/100).toFixed(2) + ' ₽');
   location.reload();
+  } catch (_) {
+    alert('Ошибка соединения. Попробуйте ещё раз.');
+  } finally {
+    b.disabled=false;
+  }
 };
 
 draw();

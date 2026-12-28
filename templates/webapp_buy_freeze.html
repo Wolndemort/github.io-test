@@ -50,28 +50,33 @@ document.getElementById('days')?.addEventListener('input',updateFreezePreview);u
 document.getElementById('buyNow')?.addEventListener('click', async () => {
   const button = document.getElementById('buyNow');
   button.disabled = true;
-  const days = document.getElementById('days').value;
-  const res = await fetch('/webapp/client-cabinet/buy-freeze?days=' + encodeURIComponent(days), {
-    method: 'POST',
-    headers: {'Content-Type':'application/json'},
-    body: JSON.stringify({
-      init_data: window.Telegram?.WebApp?.initData || '',
-      club_id: {{ club_id }},
-      student_id: {{ student.id }},
-      payment_method: document.getElementById('payment_method').value
-    })
-  });
-  const data = await res.json();
-  if (res.ok && data.payment_url) {
-    const tg = window.Telegram?.WebApp;
-    if (tg?.openLink) tg.openLink(data.payment_url, {try_instant_view: false});
-    else location.href = data.payment_url;
-  } else if (res.ok && data.charged) {
-    document.getElementById('msg').innerText = data.message || 'Оплата прошла по сохраненной карте.';
-  } else if (res.ok && data.review_required) {
-    document.getElementById('msg').innerText = data.message || 'Заявка отправлена администратору.';
-  } else {
-    alert(data.detail || 'Ошибка');
+  try {
+    const days = document.getElementById('days').value;
+    const res = await fetch('/webapp/client-cabinet/buy-freeze?days=' + encodeURIComponent(days), {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        init_data: window.Telegram?.WebApp?.initData || '',
+        club_id: {{ club_id }},
+        student_id: {{ student.id }},
+        payment_method: document.getElementById('payment_method').value
+      })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.payment_url) {
+      const tg = window.Telegram?.WebApp;
+      if (tg?.openLink) tg.openLink(data.payment_url, {try_instant_view: false});
+      else location.href = data.payment_url;
+    } else if (res.ok && data.charged) {
+      document.getElementById('msg').innerText = data.message || 'Оплата прошла по сохраненной карте.';
+    } else if (res.ok && data.review_required) {
+      document.getElementById('msg').innerText = data.message || 'Заявка отправлена администратору.';
+    } else {
+      alert(data.detail || 'Ошибка');
+    }
+  } catch (_) {
+    alert('Ошибка соединения. Попробуйте ещё раз.');
+  } finally {
     button.disabled = false;
   }
 });

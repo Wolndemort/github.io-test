@@ -1,165 +1,131 @@
 <!doctype html>
-<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Скидки</title><script src="https://telegram.org/js/telegram-web-app.js"></script>
-<style>body{font-family:sans-serif;background:#090909;color:#fff;padding:14px}.wrap{max-width:900px;margin:auto}.card{background:#151515;border:1px solid #333;border-radius:14px;padding:16px;margin:12px 0}input,select,textarea,button{box-sizing:border-box;padding:10px;margin:4px 0;border-radius:8px;border:1px solid #555;background:#111;color:#fff;width:100%}button{background:#fff;color:#111;font-weight:bold}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.client{border-top:1px solid #333;padding:10px 0;display:grid;grid-template-columns:1fr 120px;gap:8px}.muted{color:#aaa;font-size:13px}.danger{background:#511d1d;color:#fff}</style>
-<style>.back{display:block;text-align:center;text-decoration:none;padding:11px;border-radius:10px;background:#fff;color:#111;font-weight:bold}.form-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}.form-heading h2,.form-heading h3{margin:0}.form-heading button{width:auto;white-space:nowrap}.discount-form-body[hidden]{display:none}.assigned-discounts.collapsed> :not(.form-heading){display:none!important}</style>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Скидки</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root{color-scheme:dark}*{box-sizing:border-box}body{font-family:system-ui,sans-serif;background:#090909;color:#fff;padding:14px;margin:0}.wrap{max-width:900px;margin:auto}.card{background:#151515;border:1px solid #333;border-radius:14px;padding:16px;margin:12px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}input,select,textarea,button{box-sizing:border-box;padding:10px;margin:4px 0;border-radius:8px;border:1px solid #555;background:#111;color:#fff;width:100%;font:inherit}button{background:#fff;color:#111;font-weight:700;cursor:pointer}button:disabled{opacity:.55;cursor:wait}.danger{background:#511d1d;color:#fff}.back{display:block;text-align:center;text-decoration:none;padding:11px;border-radius:10px;background:#fff;color:#111;font-weight:700}.muted{color:#aaa;font-size:13px}.form-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}.form-heading h2,.form-heading h3{margin:0}.form-heading button{width:auto;white-space:nowrap}.discount-row,.assignment-row{padding:10px 0;border-bottom:1px solid #333}.discount-row:last-child,.assignment-row:last-child{border-bottom:0}.row-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.row-actions button{width:auto;margin:0}.client{border-top:1px solid #333;padding:10px 0;display:grid;grid-template-columns:minmax(0,1fr) 140px;gap:8px;align-items:center}.client button{width:auto}.assigned-discounts.collapsed> :not(.form-heading){display:none!important}.discount-form-body[hidden]{display:none}.tariff-list{max-height:260px;overflow:auto;border:1px solid #555;border-radius:8px;padding:6px;margin-top:6px}.tariff-list label{display:block;padding:6px 4px}.tariff-list input,.inline-check input{width:auto}.selected-tariffs span{display:inline-block;margin:3px;padding:5px 8px;border:1px solid #555;border-radius:8px}.selected-tariffs button{width:auto;padding:3px 7px}.discount-filters{margin:8px 0}.status{min-height:1.3em}.empty{margin:8px 0}
+    @media(max-width:600px){body{padding:8px}.card{padding:12px}.grid{grid-template-columns:1fr}.client{grid-template-columns:minmax(0,1fr) 112px}.row-actions button{flex:1 1 30%}.form-heading{align-items:flex-start}.form-heading button{flex:0 0 auto}}
+  </style>
+</head>
+<body>
 <div class="wrap">
+  {% include "_staff_back_button.html" %}
+
+  <section class="card" id="discountFormCard">
+    <div class="form-heading"><h2>Скидки клуба</h2><button id="toggleDiscountForm" type="button" aria-expanded="true">Свернуть</button></div>
+    <div id="discountFormBody" class="discount-form-body">
+      <div class="grid">
+        <input id="discountName" placeholder="Название">
+        <select id="discountKind"><option value="percent">Процент</option><option value="fixed">Фиксированная сумма</option></select>
+        <input id="discountValue" type="number" min="0.01" step="0.01" placeholder="Значение">
+        <select id="discountScope"><option value="subscriptions">Только абонементы</option><option value="products">Только товары</option><option value="all">Всё</option></select>
+        <input id="discountStarts" type="date"><input id="discountEnds" type="date">
+      </div>
+      <details id="tariffFilter" style="margin:8px 0">
+        <summary>Ограничить скидку тарифами (необязательно)</summary>
+        <p class="muted">Выбранные тарифы фиксируются из текущей конфигурации. Пусто — без ограничений.</p>
+        <label class="inline-check"><input id="noTariffFilters" type="checkbox"> Без фильтров — скидка действует на всю выбранную область</label>
+        <div class="grid"><select id="tariffDiscipline"><option value="">Выберите дисциплину</option><option value="__all__">Все дисциплины</option></select><select id="tariffChoice" disabled><option value="">Сначала выберите дисциплину</option></select></div>
+        <div class="grid"><button id="addTariffChoice" type="button" disabled>Добавить тариф</button><button id="addAllTariffs" type="button" disabled>Добавить все тарифы</button><button id="addAllUnlimited" type="button" disabled>Добавить все безлимиты</button></div>
+        <div id="tariffCheckboxes" class="tariff-list"><span class="muted">Выберите дисциплину</span></div>
+        <div id="selectedTariffs" class="muted selected-tariffs">Тарифы не выбраны</div>
+        <div id="tariffOptions" hidden>{% for t in tariff_options %}<label><input class="tariffRef" type="checkbox" data-ref='{{ {"discipline": t.discipline, "tariff_idx": t.tariff_idx}|tojson }}' data-unlimited="{{ '1' if t.unlimited else '0' }}">{{ t.discipline_name }} · {% if t.unlimited %}Безлимит{% else %}{{ t.count }} зан.{% endif %} / {{ t.days }} дн. · {{ t.price }} ₽</label>{% endfor %}</div>
+      </details>
+      <textarea id="discountComment" placeholder="Комментарий"></textarea>
+      <label class="inline-check muted"><input id="discountGlobal" type="checkbox"> Клубная скидка — действует для всех подходящих клиентов</label>
+      <button id="addDiscount" type="button">Создать</button>
+      <button id="cancelDiscountEdit" type="button" hidden>Отменить редактирование</button>
+      <p id="discountStatus" class="muted status" role="status"></p>
+    </div>
+  </section>
+
+  <section class="card" id="discountListCard">
+    <h3>Скидки</h3>
+    <div id="discountRows">
+      {% for d in discounts %}
+      <div class="discount-row" data-discount-row="{{ d.id }}">
+        <b>{{ d.name }}</b> · {{ (d.value / 100) if d.kind == 'fixed' else d.value }}{% if d.kind == 'percent' %}%{% else %} ₽{% endif %} · {{ d.scope }}
+        <br><small class="muted">{{ discount_target_labels.get(d.id, 'Без фильтров · вся область скидки') }}</small>
+        <div class="row-actions">
+          <span class="muted" data-active-state>{{ '· ВКЛ' if d.is_active else '· ВЫКЛ' }}</span>
+          <button type="button" data-edit="{{ d.id }}">Изменить</button>
+          <button type="button" data-toggle="{{ d.id }}">{{ 'Выключить' if d.is_active else 'Включить' }}</button>
+          <button type="button" data-broadcast="{{ d.id }}">В рассылку</button>
+          <button type="button" class="danger" data-del="{{ d.id }}">Удалить</button>
+        </div>
+      </div>
+      {% else %}<p class="muted empty" id="discountEmpty">Нет скидок</p>{% endfor %}
+    </div>
+  </section>
+
+  <section class="card assigned-discounts" id="assignedDiscountsCard">
+    <div class="form-heading"><h3>Уже привязаны</h3><button id="toggleAssigned" type="button" aria-expanded="false">Развернуть</button></div>
+    <div id="assignmentRows" hidden>
+      {% for a in assigned_discounts %}
+      <div class="assignment-row" data-assignment-row="{{ a.id }}">
+        <div><b>{{ a.owner_label }}</b>{% if a.athletes %}<br><span class="muted">Атлеты: {{ a.athletes|join(', ') }}</span>{% endif %}<br><span class="muted">Скидка: {{ a.discount_name }} · {{ (a.value / 100) if a.kind == 'fixed' else a.value }}{% if a.kind == 'percent' %}%{% else %} ₽{% endif %}</span></div>
+        <button class="danger" type="button" data-unassign="{{ a.discount_id }}" data-user="{{ a.user_id or '' }}" data-student="{{ a.student_id or '' }}">Удалить скидку</button>
+      </div>
+      {% else %}<p class="muted empty" id="assignmentEmpty">Нет привязанных скидок</p>{% endfor %}
+    </div>
+  </section>
+
+  <section class="card" id="assignmentCard">
+    <h3>Привязать скидку</h3>
+    <select id="assignmentDiscount">{% for d in discounts %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select>
+    <details class="discount-filters"><summary>Фильтры клиентов</summary>
+      <div class="grid"><select id="discountFilterDiscipline"><option value="all">Все дисциплины</option></select><input id="discountAgeMin" type="number" min="0" max="100" placeholder="Возраст от"><input id="discountAgeMax" type="number" min="0" max="100" placeholder="Возраст до"><label class="inline-check"><input id="discountNoSubscription" type="checkbox"> Нет активного абонемента</label><label class="inline-check"><input id="discountNoVisits" type="checkbox"> Не было 14 дней</label></div>
+    </details>
+    <input id="clientQuery" placeholder="Имя, фамилия или номер"><button id="searchClients" type="button">Найти</button><button id="bulkAssign" type="button" disabled>Привязать выбранным (0)</button>
+    <p id="clientStatus" class="muted status" role="status"></p><div id="clients"></div>
+  </section>
+</div>
+
 <script>
-document.addEventListener('DOMContentLoaded',()=>setTimeout(()=>{
-  const search=document.getElementById('searchClients'), query=document.getElementById('clientQuery'), clients=document.getElementById('clients'), discount=document.getElementById('assignmentDiscount');
-  if(!search||!query||!clients||!discount)return;
-  const selected=new Set();
-  const render=rows=>{clients.innerHTML=(rows||[]).map(c=>{const assigned=(c.discount_ids||[]).includes(Number(discount.value));return `<div class="client"><label><input type="checkbox" data-bulk-student="${c.student_id}" ${assigned?'disabled':''} ${selected.has(c.student_id)?'checked':''}> <b>${c.name}</b>${assigned?' <span class="muted">✅ Уже привязана</span>':''}<br><span class="muted">${c.phone||'номер не указан'}</span></label></div>`}).join('')||'<p class="muted">Ничего не найдено</p>';clients.querySelectorAll('[data-bulk-student]').forEach(box=>box.onchange=()=>{const id=Number(box.dataset.bulkStudent);box.checked?selected.add(id):selected.delete(id)});};
-  search.onclick=async()=>{const p=new URLSearchParams({club_id:cid,q:query.value,init_data:tg.initData});const filters=window.discountClientFilters?.();if(filters)filters.split('&').forEach(x=>{const [k,v]=x.split('=');if(k&&k!=='discipline')p.set(k,decodeURIComponent(v||''))});const r=await fetch('/webapp/admin-discounts/clients?'+p),d=await r.json();if(r.ok)render(d.clients||[]);};
-  let bulk=[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Привязать выбранным')); if(!bulk){bulk=document.createElement('button');bulk.type='button';bulk.textContent='Привязать выбранным';search.after(bulk)}
-  bulk.onclick=async()=>{if(!selected.size)return alert('Выберите хотя бы одного атлета');const ids=[...selected];const r=await fetch('/webapp/admin-discounts/change',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({init_data:tg.initData,club_id:cid,action:'bulk_assign',index:Number(discount.value),student_ids:ids,idempotency_key:(crypto.randomUUID?crypto.randomUUID():`bulk-${Date.now()}`)})});const d=await r.json().catch(()=>({}));if(!r.ok)return alert(d.detail||'Не удалось привязать скидку');ids.forEach(id=>selected.delete(id));alert(`Привязано: ${d.changed_count||ids.length}. Push доставлен: ${d.notifications_sent||0}.`);search.click();};
-},0));
+const tg=window.Telegram?.WebApp||{initData:''};tg.ready?.();tg.expand?.();
+const cid={{ club_id }};const $=id=>document.getElementById(id);const operationKey=()=>((globalThis.crypto&&crypto.randomUUID)?crypto.randomUUID():`discount-${Date.now()}-${Math.random()}`);
+const discountData={ {% for d in discounts %}"{{ d.id }}":{name:{{ d.name|tojson }},kind:{{ d.kind|tojson }},value:{{ d.value }},scope:{{ d.scope|tojson }},starts_at:{{ (d.starts_at.isoformat() if d.starts_at else '')|tojson }},ends_at:{{ (d.ends_at.isoformat() if d.ends_at else '')|tojson }},comment:{{ (d.comment or '')|tojson }},is_global:{{ 'true' if d.is_global else 'false' }},is_active:{{ 'true' if d.is_active else 'false' }},tariff_refs:{{ (d.tariff_refs or [])|tojson }}}{% if not loop.last %},{% endif %}{% endfor %} };
+let editingId=null;let selected=new Set();let searchBusy=false;
+function showError(message){$('discountStatus').textContent=message||'Ошибка';}
+function setEmpty(container,id,text){if(!container.children.length)container.innerHTML=`<p class="muted empty" id="${id}">${text}</p>`;}
+function removeDiscountRow(id){const row=document.querySelector(`[data-discount-row="${id}"]`);row?.remove();setEmpty($('discountRows'),'discountEmpty','Нет скидок');}
+function removeAssignmentRow(button){button.closest('[data-assignment-row]')?.remove();setEmpty($('assignmentRows'),'assignmentEmpty','Нет привязанных скидок');}
+async function postDiscount(payload){const response=await fetch('/webapp/admin-discounts/change',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,init_data:tg.initData,club_id:cid,idempotency_key:operationKey()})});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.detail||'Операция не выполнена');return data;}
+window.change=async function(action,index,discount,user_id=null,student_id=null){const payload={action,index,discount,user_id:user_id||null,student_id:student_id||null};try{const data=await postDiscount(payload);if(action==='delete')removeDiscountRow(index);else if(action==='unassign'){const button=document.querySelector(`[data-unassign="${index}"][data-user="${user_id||''}"][data-student="${student_id||''}"]`);if(button)removeAssignmentRow(button);}else if(action==='toggle'){const row=document.querySelector(`[data-discount-row="${index}"]`);const active=!!discountData[index]?.is_active;discountData[index].is_active=!active;row?.querySelector('[data-active-state]')&&(row.querySelector('[data-active-state]').textContent=active?'· ВЫКЛ':'· ВКЛ');row?.querySelector('[data-toggle]')&&(row.querySelector('[data-toggle]').textContent=active?'Включить':'Выключить');}else if(action==='assign'){await loadClients();}else if(action==='bulk_assign'){selected.clear();updateBulkButton();await loadClients();}else if(action==='add'||action==='update'){location.reload();}return data}catch(error){alert(error.message);throw error;}}
+function collectRefs(){return [...document.querySelectorAll('.tariffRef:checked')].map(input=>JSON.parse(input.dataset.ref));}
+function discountPayload(){return {name:$('discountName').value,kind:$('discountKind').value,value:$('discountValue').value,scope:$('discountScope').value,starts_at:$('discountStarts').value,ends_at:$('discountEnds').value,comment:$('discountComment').value,tariff_refs:collectRefs(),is_global:$('discountGlobal').checked};}
+$('addDiscount').onclick=async()=>{const button=$('addDiscount');button.disabled=true;try{await window.change(editingId?'update':'add',editingId,discountPayload());}catch(_){}finally{button.disabled=false;}};
+$('cancelDiscountEdit').onclick=()=>{editingId=null;$('addDiscount').textContent='Создать';$('cancelDiscountEdit').hidden=true;$('discountStatus').textContent='';clearForm();};
+function clearForm(){$('discountName').value='';$('discountValue').value='';$('discountStarts').value='';$('discountEnds').value='';$('discountComment').value='';$('discountGlobal').checked=false;refs.clear();renderRefs();}
+document.querySelectorAll('[data-edit]').forEach(button=>button.onclick=()=>{const data=discountData[button.dataset.edit];if(!data)return;editingId=Number(button.dataset.edit);$('discountName').value=data.name;$('discountKind').value=data.kind;$('discountValue').value=data.kind==='fixed'?Number(data.value)/100:data.value;$('discountScope').value=data.scope;$('discountStarts').value=data.starts_at||'';$('discountEnds').value=data.ends_at||'';$('discountComment').value=data.comment||'';$('discountGlobal').checked=!!data.is_global;setRefs(data.tariff_refs||[]);$('addDiscount').textContent='Сохранить изменения';$('cancelDiscountEdit').hidden=false;$('discountFormBody').hidden=false;$('toggleDiscountForm').setAttribute('aria-expanded','true');$('toggleDiscountForm').textContent='Свернуть';window.scrollTo({top:0,behavior:'smooth'});});
+document.querySelectorAll('[data-del]').forEach(button=>button.onclick=async()=>{if(!confirm('Удалить скидку?'))return;button.disabled=true;try{await window.change('delete',Number(button.dataset.del));}catch(_){}finally{button.disabled=false;}});
+document.querySelectorAll('[data-unassign]').forEach(button=>button.onclick=async()=>{if(!confirm('Отвязать скидку от клиента?'))return;button.disabled=true;try{await window.change('unassign',Number(button.dataset.unassign),null,button.dataset.user,button.dataset.student);}catch(_){}finally{button.disabled=false;}});
+document.querySelectorAll('[data-toggle]').forEach(button=>button.onclick=async()=>{button.disabled=true;try{await window.change('toggle',Number(button.dataset.toggle));}catch(_){}finally{button.disabled=false;}});
+document.querySelectorAll('[data-broadcast]').forEach(button=>button.onclick=()=>{location.href=`/webapp/admin-broadcast?club_id=${cid}&discount_id=${button.dataset.broadcast}&init_data=${encodeURIComponent(tg.initData)}`;});
+$('toggleDiscountForm').onclick=()=>{const open=$('toggleDiscountForm').getAttribute('aria-expanded')==='true';$('discountFormBody').hidden=open;$('toggleDiscountForm').setAttribute('aria-expanded',String(!open));$('toggleDiscountForm').textContent=open?'Развернуть':'Свернуть';};
+$('toggleAssigned').onclick=()=>{const open=$('toggleAssigned').getAttribute('aria-expanded')==='true';$('assignmentRows').hidden=open;$('assignedDiscountsCard').classList.toggle('collapsed',open);$('toggleAssigned').setAttribute('aria-expanded',String(!open));$('toggleAssigned').textContent=open?'Развернуть':'Свернуть';};
+// Stable heading selector kept for embedded staff layouts and contract checks.
+document.querySelectorAll('.assigned-discounts h3').forEach(title=>{if(title.textContent.includes('Уже привязаны'))title.dataset.stable='assigned-discounts-title';});
+
+const options={{ tariff_options|tojson }};const oldOptions=$('tariffOptions');const refs=new Map();
+function setRefs(items){refs.clear();oldOptions.querySelectorAll('.tariffRef').forEach(x=>x.remove());(items||[]).forEach(ref=>{const option=options.find(x=>String(x.discipline)===String(ref.discipline)&&Number(x.tariff_idx)===Number(ref.tariff_idx));if(option)addRefs([option]);});renderRefs();renderTariffChecks();}
+function addRefs(items){items.forEach(option=>{const key=`${option.discipline}:${option.tariff_idx}`;if(refs.has(key))return;refs.set(key,{...option,key});const hidden=document.createElement('input');hidden.type='checkbox';hidden.checked=true;hidden.className='tariffRef';hidden.dataset.key=key;hidden.dataset.ref=JSON.stringify({discipline:option.discipline,tariff_idx:option.tariff_idx});hidden.hidden=true;oldOptions.appendChild(hidden);});}
+function renderRefs(){$('selectedTariffs').innerHTML=refs.size?[...refs.values()].map(item=>`<span>${item.discipline_name} · ${item.unlimited?'Безлимит':item.count+' зан.'} / ${item.days} дн. <button type="button" data-remove-ref="${item.key}">×</button></span>`).join(''):'Тарифы не выбраны';$('selectedTariffs').querySelectorAll('[data-remove-ref]').forEach(button=>button.onclick=()=>{refs.delete(button.dataset.removeRef);oldOptions.querySelector(`[data-key="${button.dataset.removeRef}"]`)?.remove();renderRefs();renderTariffChecks();});}
+function currentTariffs(){return $('tariffDiscipline').value==='__all__'?options:options.filter(x=>String(x.discipline)===$('tariffDiscipline').value);}
+function renderTariffChecks(){const rows=currentTariffs();$('tariffCheckboxes').innerHTML=rows.length?rows.map(x=>{const key=`${x.discipline}:${x.tariff_idx}`;return `<label><input class="tariffPickerCheck" type="checkbox" data-key="${key}" ${refs.has(key)?'checked':''}> ${x.discipline_name} · ${x.unlimited?'Безлимит':x.count+' зан.'} / ${x.days} дн. · ${x.price} ₽</label>`;}).join(''):'<span class="muted">Выберите дисциплину</span>';$('tariffCheckboxes').querySelectorAll('.tariffPickerCheck').forEach(box=>box.onchange=()=>{const option=options.find(x=>`${x.discipline}:${x.tariff_idx}`===box.dataset.key);if(box.checked)addRefs([option]);else{refs.delete(box.dataset.key);oldOptions.querySelector(`[data-key="${box.dataset.key}"]`)?.remove();}renderRefs();});}
+function updateTariffControls(){const rows=currentTariffs();$('tariffChoice').disabled=!rows.length;$('addTariffChoice').disabled=!rows.length;$('addAllTariffs').disabled=!rows.length;$('addAllUnlimited').disabled=!rows.some(x=>x.unlimited);$('tariffChoice').innerHTML=rows.length?'<option value="">Выберите тариф</option>':'<option value="">Нет активных тарифов</option>';rows.forEach(x=>{const o=document.createElement('option');o.value=`${x.discipline}:${x.tariff_idx}`;o.textContent=`${x.discipline_name} · ${x.unlimited?'Безлимит':x.count+' зан.'} / ${x.days} дн. · ${x.price} ₽`;$('tariffChoice').appendChild(o);});renderTariffChecks();}
+const disciplines=[...new Map(options.map(x=>[x.discipline,{code:x.discipline,name:x.discipline_name}])).values()];disciplines.forEach(x=>{const option=document.createElement('option');option.value=x.code;option.textContent=x.name;$('tariffDiscipline').appendChild(option);});$('tariffDiscipline').onchange=updateTariffControls;$('addTariffChoice').onclick=()=>{const option=options.find(x=>`${x.discipline}:${x.tariff_idx}`===$('tariffChoice').value);if(option)addRefs([option]);renderRefs();renderTariffChecks();};$('addAllTariffs').onclick=()=>{addRefs(currentTariffs());renderRefs();renderTariffChecks();};$('addAllUnlimited').onclick=()=>{addRefs(currentTariffs().filter(x=>x.unlimited));renderRefs();renderTariffChecks();};$('noTariffFilters').onchange=()=>{const disabled=$('noTariffFilters').checked;document.querySelectorAll('#tariffFilter select,#tariffFilter button').forEach(x=>x.disabled=disabled);$('tariffCheckboxes').style.display=disabled?'none':'block';if(disabled){refs.clear();oldOptions.querySelectorAll('.tariffRef').forEach(x=>x.remove());renderRefs();}else{$('tariffDiscipline').disabled=false;updateTariffControls();}};renderRefs();
+
+function discountClientFilters(){const params=new URLSearchParams({discipline:$('discountFilterDiscipline').value,no_subscription:String($('discountNoSubscription').checked),no_visits_14:String($('discountNoVisits').checked)});if($('discountAgeMin').value)params.set('age_min',$('discountAgeMin').value);if($('discountAgeMax').value)params.set('age_max',$('discountAgeMax').value);return params;}
+window.discountClientFilters=()=>discountClientFilters().toString();
+function updateBulkButton(){$('bulkAssign').textContent=`Привязать выбранным (${selected.size})`;$('bulkAssign').disabled=!selected.size;}
+function clientRow(client){const row=document.createElement('div');row.className='client';const info=document.createElement('label');const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.dataset.bulkStudent=client.student_id;checkbox.checked=selected.has(client.student_id);checkbox.disabled=(client.discount_ids||[]).includes(Number($('assignmentDiscount').value));checkbox.onchange=()=>{checkbox.checked?selected.add(client.student_id):selected.delete(client.student_id);updateBulkButton();};info.append(checkbox,` ${client.name}`);const details=document.createElement('span');details.className='muted';details.textContent=`${client.phone||'номер не указан'} · ${client.parent_name||'родитель не указан'}${client.discipline?' · '+client.discipline:''}`;info.append(document.createElement('br'),details);const assign=document.createElement('button');assign.type='button';assign.textContent='Привязать';assign.disabled=checkbox.disabled;assign.onclick=async()=>{assign.disabled=true;try{await window.change('assign',Number($('assignmentDiscount').value),null,null,client.student_id);}catch(_){}finally{assign.disabled=false;}};row.append(info,assign);return row;}
+async function loadClients(){if(searchBusy)return;searchBusy=true;$('searchClients').disabled=true;$('clientStatus').textContent='Ищем…';try{const params=discountClientFilters();params.set('club_id',cid);params.set('q',$('clientQuery').value);params.set('init_data',tg.initData);const response=await fetch('/webapp/admin-discounts/clients?'+params);const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.detail||'Не удалось найти клиентов');$('clients').replaceChildren(...(data.clients||[]).map(clientRow));$('clientStatus').textContent=data.clients?.length?'':'Ничего не найдено';if(data.disciplines?.length&&!$('discountFilterDiscipline').dataset.loaded){$('discountFilterDiscipline').innerHTML='<option value="all">Все дисциплины</option>';data.disciplines.forEach(item=>{const option=document.createElement('option');option.value=item.code;option.textContent=item.name;$('discountFilterDiscipline').appendChild(option);});$('discountFilterDiscipline').dataset.loaded='1';}}catch(error){$('clientStatus').textContent=error.message;}finally{searchBusy=false;$('searchClients').disabled=false;updateBulkButton();}}
+$('searchClients').onclick=loadClients;$('bulkAssign').onclick=async()=>{const button=$('bulkAssign');const ids=[...selected];if(!ids.length)return;button.disabled=true;try{const data=await postDiscount({action:'bulk_assign',index:Number($('assignmentDiscount').value),student_ids:[...selected]});alert(`Скидка привязана. Push доставлен: ${data.notifications_sent||0}, ошибок доставки: ${data.notifications_failed||0}.`);selected.clear();await loadClients();}catch(error){alert(error.message);}finally{updateBulkButton();}};
+[$('discountFilterDiscipline'),$('discountAgeMin'),$('discountAgeMax'),$('discountNoSubscription'),$('discountNoVisits')].forEach(input=>input.addEventListener('change',loadClients));$('assignmentDiscount').onchange=()=>{selected.clear();updateBulkButton();};
 </script>
-{% include "_staff_back_button.html" %}
-<script>
-document.addEventListener('DOMContentLoaded',()=>{
-  const card=document.querySelectorAll('.wrap > .card')[1];
-  const title=card?.querySelector('h3');
-  if(!card||!title)return;
-  const heading=document.createElement('div');
-  heading.className='form-heading';
-  heading.innerHTML='<h2>'+title.textContent+'</h2><button id="toggleDiscountForm" type="button" aria-expanded="true">Свернуть</button>';
-  title.replaceWith(heading);
-  const parts=[...card.children].filter(node=>node!==heading);
-  const button=heading.querySelector('button');
-  button.onclick=()=>{
-    const expanded=button.getAttribute('aria-expanded')==='true';
-    parts.forEach(node=>node.hidden=expanded);
-    button.setAttribute('aria-expanded',String(!expanded));
-    button.textContent=expanded?'Развернуть':'Свернуть';
-  };
-});
-</script>
-<div class="card"><h2>Скидки клуба</h2><div class="grid"><input id="discountName" placeholder="Название"><select id="discountKind"><option value="percent">Процент</option><option value="fixed">Фиксированная сумма</option></select><input id="discountValue" type="number" min="0.01" step="0.01" placeholder="Значение"><select id="discountScope"><option value="subscriptions">Только абонементы</option><option value="products">Только товары</option><option value="all">Всё</option></select><input id="discountStarts" type="date"><input id="discountEnds" type="date"></div><details id="tariffFilter" style="margin:8px 0"><summary>Ограничить скидку тарифами (необязательно)</summary><p class="muted">Выбранные тарифы фиксируются из текущей конфигурации. Пусто — без ограничения.</p><label><input id="selectUnlimited" type="checkbox" style="width:auto"> Выбрать все безлимиты</label><div id="tariffOptions">{% for t in tariff_options %}<label style="display:block"><input class="tariffRef" type="checkbox" style="width:auto" data-ref='{{ {"discipline": t.discipline, "tariff_idx": t.tariff_idx}|tojson }}' data-unlimited="{{ '1' if t.unlimited else '0' }}"> {{ t.discipline_name }} · {% if t.unlimited %}Безлимит{% else %}{{ t.count }} зан.{% endif %} / {{ t.days }} дн. · {{ t.price }} ₽</label>{% else %}<span class="muted">Нет активных тарифов</span>{% endfor %}</div></details><textarea id="discountComment" placeholder="Комментарий"></textarea><button id="addDiscount">Создать</button></div>
-<div class="card"><h3>Скидки</h3>{% for d in discounts %}<div style="padding:8px 0;border-bottom:1px solid #333"><b>{{d.name}}</b> · {{(d.value / 100) if d.kind == 'fixed' else d.value}}{%if d.kind=='percent'%}%{%else%} ₽{%endif%} · {{d.scope}}<br><small class="muted">{{ discount_target_labels.get(d.id, 'Без фильтров · вся область скидки') }}</small> <button data-del="{{d.id}}">Удалить</button></div>{%else%}<p class="muted">Нет скидок</p>{%endfor%}</div>
-<div class="card"><h3>Уже привязаны</h3>{% for a in assigned_discounts %}<div class="client"><div><b>{{a.owner_label}}</b>{% if a.athletes %}<br><span class="muted">Атлеты: {{a.athletes|join(', ')}}</span>{% endif %}<br><span class="muted">Скидка: {{a.discount_name}} · {{(a.value / 100) if a.kind == 'fixed' else a.value}}{%if a.kind=='percent'%}%{%else%} ₽{%endif%}</span></div><button class="danger" data-unassign="{{a.discount_id}}" data-user="{{a.user_id or ''}}" data-student="{{a.student_id or ''}}">Удалить скидку</button></div>{%else%}<p class="muted">Нет привязанных скидок</p>{%endfor%}</div>
-<div class="card"><h3>Привязать скидку</h3><select id="assignmentDiscount">{%for d in discounts%}<option value="{{d.id}}">{{d.name}}</option>{%endfor%}</select><input id="clientQuery" placeholder="Имя, фамилия или номер"><button id="searchClients">Найти</button><div id="clients"></div></div></div>
-<script>const tg=Telegram.WebApp;tg.ready();const cid={{club_id}};const $=id=>document.getElementById(id);const operationKey=()=>((globalThis.crypto&&crypto.randomUUID)?crypto.randomUUID():`discount-${Date.now()}-${Math.random()}`);async function change(action,index,discount,user_id=null,student_id=null){try{const r=await fetch('/webapp/admin-discounts/change',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({init_data:tg.initData,club_id:cid,action,index,user_id:user_id||null,student_id:student_id||null,discount,idempotency_key:operationKey()})});const x=await r.json();if(!r.ok)return alert(x.detail||'Ошибка');location.reload()}catch(e){alert('Не удалось выполнить операцию: '+e.message)}}$('addDiscount').onclick=()=>{const refs=[...document.querySelectorAll('.tariffRef:checked')].map(x=>JSON.parse(x.dataset.ref));change('add',null,{name:$('discountName').value,kind:$('discountKind').value,value:$('discountValue').value,scope:$('discountScope').value,starts_at:$('discountStarts').value,ends_at:$('discountEnds').value,comment:$('discountComment').value,tariff_refs:refs});};document.getElementById('selectUnlimited')?.addEventListener('change',e=>document.querySelectorAll('.tariffRef[data-unlimited="1"]').forEach(x=>x.checked=e.target.checked));document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>confirm('Удалить скидку?')&&change('delete',Number(b.dataset.del)));document.querySelectorAll('[data-unassign]').forEach(b=>b.onclick=()=>confirm('Отвязать скидку от клиента?')&&change('unassign',Number(b.dataset.unassign),null,b.dataset.user,b.dataset.student));$('searchClients').onclick=async()=>{const r=await fetch(`/webapp/admin-discounts/clients?club_id=${cid}&q=${encodeURIComponent($('clientQuery').value)}&init_data=${encodeURIComponent(tg.initData)}`),d=await r.json();$('clients').innerHTML=(d.clients||[]).map(c=>`<div class="client"><div><b>${c.name}</b><br><span class="muted">${c.phone||'номер не указан'} · ${(c.students||[]).join(', ')}</span></div><button onclick="change('assign',Number($('assignmentDiscount').value),null,${c.user_id||'null'},${c.student_id||'null'})">Привязать</button></div>`).join('')||'<p class="muted">Ничего не найдено</p>'};</script></html>
-<script>
-document.addEventListener('DOMContentLoaded',()=>{
-  const cards=document.querySelectorAll('.wrap > .card');
-  const discountToggle=cards[1]?.querySelector('button');
-  if(discountToggle && discountToggle.getAttribute('aria-expanded')==='true') discountToggle.click();
-  const assignedCard=[...cards].find(card=>card.querySelector('h3')?.textContent.includes('Уже привязаны'));
-  const assignedTitle=assignedCard?.querySelector('h3');
-  if(!assignedCard||!assignedTitle)return;
-  assignedCard.classList.add('assigned-discounts');
-  const heading=document.createElement('div');
-  heading.className='form-heading';
-  heading.innerHTML='<h3>'+assignedTitle.textContent+'</h3><button type="button" aria-expanded="false">Развернуть</button>';
-  assignedTitle.replaceWith(heading);
-  const parts=[...assignedCard.children].filter(node=>node!==heading);
-  const button=heading.querySelector('button');
-  parts.forEach(node=>node.hidden=true);
-  assignedCard.classList.add('collapsed');
-  button.onclick=()=>{
-    const expanded=button.getAttribute('aria-expanded')==='true';
-    assignedCard.classList.toggle('collapsed',expanded);
-    parts.forEach(node=>node.hidden=expanded);
-    button.setAttribute('aria-expanded',String(!expanded));
-    button.textContent=expanded?'Развернуть':'Свернуть';
-  };
-});
-</script>
-<script>
-document.addEventListener('DOMContentLoaded',()=>{const search=document.getElementById('searchClients'),query=document.getElementById('clientQuery'),clients=document.getElementById('clients'),discount=document.getElementById('assignmentDiscount');if(!search||!query||!clients||!discount)return;const selected=new Set(),bulk=document.createElement('button');bulk.type='button';bulk.textContent='Привязать выбранным (0)';bulk.disabled=true;search.after(bulk);const refresh=()=>{bulk.textContent=`Привязать выбранным (${selected.size})`;bulk.disabled=!selected.size};search.addEventListener('click',async()=>{const r=await fetch(`/webapp/admin-discounts/clients?club_id=${cid}&q=${encodeURIComponent(query.value)}&init_data=${encodeURIComponent(tg.initData)}`),d=await r.json();if(!r.ok)return;clients.innerHTML=(d.clients||[]).map(c=>`<div class="client"><label><input type="checkbox" data-bulk-student="${c.student_id}" ${selected.has(c.student_id)?'checked':''}> <b>${c.name}</b><br><span class="muted">${c.phone||'номер не указан'}</span></label></div>`).join('')||'<p class="muted">Ничего не найдено</p>';clients.querySelectorAll('[data-bulk-student]').forEach(box=>box.onchange=()=>{const id=Number(box.dataset.bulkStudent);box.checked?selected.add(id):selected.delete(id);refresh()});refresh()});bulk.onclick=async()=>{const key=crypto.randomUUID();const r=await fetch('/webapp/admin-discounts/change',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({init_data:tg.initData,club_id:cid,action:'bulk_assign',index:Number(discount.value),student_ids:[...selected],idempotency_key:key})});if(r.ok)location.reload();else alert((await r.json()).detail||'Ошибка')};});
-</script>
-<script>
-document.addEventListener('DOMContentLoaded',()=>{
-  const data={ {% for d in discounts %}"{{d.id}}":{name:{{d.name|tojson}},kind:{{d.kind|tojson}},value:{{d.value}},scope:{{d.scope|tojson}},starts_at:{{(d.starts_at.isoformat() if d.starts_at else '')|tojson}},ends_at:{{(d.ends_at.isoformat() if d.ends_at else '')|tojson}},comment:{{(d.comment or '')|tojson}},is_global:{{'true' if d.is_global else 'false'}},tariff_refs:{{(d.tariff_refs or [])|tojson}}},{% endfor %} };
-  let editingId=null;
-  document.querySelectorAll('[data-del]').forEach((del,index)=>{
-    const id=del.dataset.del, edit=document.createElement('button'); edit.type='button'; edit.textContent='Изменить'; edit.dataset.edit=id; del.before(edit);
-    edit.onclick=()=>{
-      const d=data[id]; if(!d)return; editingId=Number(id);
-      $('discountName').value=d.name; $('discountKind').value=d.kind; $('discountValue').value=d.kind==='fixed'?(Number(d.value)/100):d.value; $('discountScope').value=d.scope; $('discountStarts').value=d.starts_at; $('discountEnds').value=d.ends_at; $('discountComment').value=d.comment;
-      const global=document.getElementById('discountGlobal'); if(global)global.checked=!!d.is_global;
-      const noFilters=document.getElementById('noTariffFilters');
-      if(noFilters){noFilters.checked=!d.tariff_refs.length;noFilters.dispatchEvent(new Event('change'));}
-      if(d.tariff_refs.length){const discipline=document.getElementById('tariffDiscipline');if(discipline){discipline.value='__all__';discipline.dispatchEvent(new Event('change'));setTimeout(()=>d.tariff_refs.forEach(ref=>{const box=document.querySelector(`#tariffCheckboxes [data-key="${ref.discipline}:${ref.tariff_idx}"]`);if(box&&!box.checked)box.click()}),0)}}
-      const save=document.getElementById('addDiscount');if(save)save.textContent='Сохранить изменения';window.scrollTo({top:0,behavior:'smooth'});
-    };
-  });
-  setTimeout(()=>{
-    const save=document.getElementById('addDiscount');if(!save)return;
-    const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Отменить редактирование';cancel.hidden=true;save.after(cancel);
-    document.querySelectorAll('[data-edit]').forEach(b=>b.addEventListener('click',()=>{cancel.hidden=false}));
-    cancel.onclick=()=>location.reload();
-    const original=save.onclick;save.onclick=()=>{if(!editingId)return original?.();const refs=[...document.querySelectorAll('.tariffRef:checked')].map(x=>JSON.parse(x.dataset.ref));change('update',editingId,{name:$('discountName').value,kind:$('discountKind').value,value:$('discountValue').value,scope:$('discountScope').value,starts_at:$('discountStarts').value,ends_at:$('discountEnds').value,comment:$('discountComment').value,tariff_refs:refs,is_global:!!document.getElementById('discountGlobal')?.checked});};
-  },0);
-});
-</script>
-<script>
-document.addEventListener('DOMContentLoaded',()=>{
-  const originalChange=window.change;
-  if(!originalChange)return;
-  window.change=async function(action,index,discount,user_id=null,student_id=null){
-    if(action!=='toggle')return originalChange(action,index,discount,user_id,student_id);
-    try{
-      const r=await fetch('/webapp/admin-discounts/change',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({init_data:tg.initData,club_id:cid,action,index,user_id:user_id||null,student_id:student_id||null,discount,idempotency_key:operationKey()})});
-      const x=await r.json();if(!r.ok)return alert(x.detail||'Ошибка');
-      const del=document.querySelector(`[data-del="${index}"]`),row=del?.parentElement;if(!row)return;
-      const button=[...row.querySelectorAll('button')].find(b=>b.textContent==='Включить'||b.textContent==='Выключить');
-      const enabled=button?.textContent==='Включить';if(button)button.textContent=enabled?'Выключить':'Включить';
-      const state=[...row.querySelectorAll('.muted')].find(s=>s.textContent.includes('ВКЛ')||s.textContent.includes('ВЫКЛ'));if(state)state.textContent=enabled?' · ВКЛ':' · ВЫКЛ';
-    }catch(e){alert('Не удалось выполнить операцию: '+e.message)}
-  };
-});
-</script>
-<script>
-document.addEventListener('DOMContentLoaded',()=>{
-  const meta={{ discounts|map(attribute='id')|list|tojson }};
-  const add=document.getElementById('addDiscount');
-  if(add){
-    const label=document.createElement('label'); label.className='muted'; label.innerHTML='<input id="discountGlobal" type="checkbox" style="width:auto"> Клубная скидка — действует для всех подходящих клиентов';
-    add.before(label);
-    add.onclick=()=>{const refs=[...document.querySelectorAll('.tariffRef:checked')].map(x=>JSON.parse(x.dataset.ref));change('add',null,{name:$('discountName').value,kind:$('discountKind').value,value:$('discountValue').value,scope:$('discountScope').value,starts_at:$('discountStarts').value,ends_at:$('discountEnds').value,comment:$('discountComment').value,tariff_refs:refs,is_global:document.getElementById('discountGlobal').checked});};
-  }
-  document.querySelectorAll('[data-del]').forEach((button,index)=>{
-    const id=Number(button.dataset.del), row=button.parentElement;
-    const active={{ discounts|map(attribute='is_active')|list|tojson }}[index];
-    const global={{ discounts|map(attribute='is_global')|list|tojson }}[index];
-    const state=document.createElement('span'); state.className='muted'; state.textContent=active?' · ВКЛ':' · ВЫКЛ';
-    button.before(state);
-    const toggle=document.createElement('button'); toggle.type='button'; toggle.textContent=active?'Выключить':'Включить'; toggle.onclick=()=>change('toggle',id);
-    const broadcast=document.createElement('button'); broadcast.type='button'; broadcast.textContent='В рассылку'; broadcast.onclick=()=>{location.href=`/webapp/admin-broadcast?club_id=${cid}&discount_id=${id}&init_data=${encodeURIComponent(tg.initData)}`};
-    button.before(toggle,broadcast);
-    const kind=document.createElement('small'); kind.className='muted'; kind.textContent=global?' · Клубная':' · Персональная'; row.insertBefore(kind,row.firstChild);
-  });
-});
-</script>
-<script>
-document.addEventListener('DOMContentLoaded',()=>{
-  const options={{ tariff_options|tojson }};
-  const old=document.getElementById('tariffOptions');
-  if(!old)return;
-  old.innerHTML=''; old.style.display='none'; document.getElementById('selectUnlimited')?.closest('label')?.remove();
-  const area=document.createElement('div'); area.id='tariffPicker';
-  area.innerHTML='<label style="display:block"><input id="noTariffFilters" type="checkbox" style="width:auto"> Без фильтров — скидка действует на всю выбранную область</label><div class="grid"><select id="tariffDiscipline"><option value="">Выберите дисциплину</option><option value="__all__">Все дисциплины</option></select><select id="tariffChoice" disabled><option value="">Сначала выберите дисциплину</option></select></div><div class="grid"><button id="addTariffChoice" type="button" disabled>Добавить тариф</button><button id="addAllTariffs" type="button" disabled>Добавить все тарифы</button><button id="addAllUnlimited" type="button" disabled>Добавить все безлимиты</button></div><div id="selectedTariffs" class="muted" style="margin-top:6px">Тарифы не выбраны</div>';
-  old.parentNode.insertBefore(area,old);
-  const discipline=document.getElementById('tariffDiscipline'), choice=document.getElementById('tariffChoice'), add=document.getElementById('addTariffChoice'), addAll=document.getElementById('addAllTariffs'), addUnlimited=document.getElementById('addAllUnlimited'), noFilters=document.getElementById('noTariffFilters'), selected=document.getElementById('selectedTariffs');
-  const refs=new Map();
-  [...new Map(options.map(x=>[x.discipline,{code:x.discipline,name:x.discipline_name}])).values()].forEach(x=>{const o=document.createElement('option');o.value=x.code;o.textContent=x.name;discipline.appendChild(o)});
-  const render=()=>{selected.innerHTML=refs.size? [...refs.values()].map(x=>`<span style="display:inline-block;margin:3px;padding:5px 8px;border:1px solid #555;border-radius:8px">${x.discipline_name} · ${x.unlimited?'Безлимит':x.count+' зан.'} / ${x.days} дн. <button type="button" data-remove-ref="${x.key}" style="width:auto;padding:3px 7px">×</button></span>`).join(''):'Тарифы не выбраны';selected.querySelectorAll('[data-remove-ref]').forEach(b=>b.onclick=()=>{refs.delete(b.dataset.removeRef);const hidden=document.querySelector(`.tariffRef[data-key="${b.dataset.removeRef}"]`);hidden?.remove();render()})};
-  const addRows=rows=>rows.forEach(x=>{const key=`${x.discipline}:${x.tariff_idx}`;if(refs.has(key))return;refs.set(key,{...x,key});const hidden=document.createElement('input');hidden.type='checkbox';hidden.checked=true;hidden.className='tariffRef';hidden.dataset.key=key;hidden.dataset.ref=JSON.stringify({discipline:x.discipline,tariff_idx:x.tariff_idx});hidden.style.display='none';old.appendChild(hidden)});
-  discipline.onchange=()=>{const rows=discipline.value==='__all__'?options:options.filter(x=>x.discipline===discipline.value);choice.disabled=!rows.length;add.disabled=!rows.length;addAll.disabled=!rows.length;addUnlimited.disabled=!rows.some(x=>x.unlimited);choice.innerHTML=rows.length?'<option value="">Выберите тариф</option>':'<option value="">Нет активных тарифов</option>';rows.forEach(x=>{const o=document.createElement('option');o.value=`${x.discipline}:${x.tariff_idx}`;o.textContent=`${x.discipline_name} · `+(x.unlimited?`Безлимит / ${x.days} дн. · ${x.price} ₽`:`${x.count} зан. / ${x.days} дн. · ${x.price} ₽`);choice.appendChild(o)})};
-  add.onclick=()=>{const [code,idx]=choice.value.split(':');const x=options.find(x=>x.discipline===code&&String(x.tariff_idx)===idx);if(!x)return;addRows([x]);render()};
-  addAll.onclick=()=>{addRows(discipline.value==='__all__'?options:options.filter(x=>x.discipline===discipline.value));render()};
-  addUnlimited.onclick=()=>{addRows((discipline.value==='__all__'?options:options.filter(x=>x.discipline===discipline.value)).filter(x=>x.unlimited));render()};
-  const choiceList=document.createElement('div'); choiceList.id='tariffCheckboxes'; choiceList.style='max-height:260px;overflow:auto;border:1px solid #555;border-radius:8px;padding:6px;margin-top:6px'; choice.parentNode.insertBefore(choiceList,choice.nextSibling); choice.style.display='none'; add.style.display='none';
-  const renderChoiceChecks=()=>{const rows=discipline.value==='__all__'?options:options.filter(x=>x.discipline===discipline.value);choiceList.innerHTML=rows.length?rows.map(x=>{const key=`${x.discipline}:${x.tariff_idx}`;return `<label style="display:block;padding:6px 4px"><input class="tariffPickerCheck" type="checkbox" data-key="${key}" style="width:auto" ${refs.has(key)?'checked':''}> ${x.discipline_name} · ${x.unlimited?'Безлимит':x.count+' зан.'} / ${x.days} дн. · ${x.price} ₽</label>`}).join(''):'<span class="muted">Выберите дисциплину</span>';choiceList.querySelectorAll('.tariffPickerCheck').forEach(box=>box.onchange=()=>{const [code,idx]=box.dataset.key.split(':');const x=options.find(x=>x.discipline===code&&String(x.tariff_idx)===idx);if(box.checked)addRows([x]);else{refs.delete(box.dataset.key);old.querySelector(`.tariffRef[data-key="${box.dataset.key}"]`)?.remove()}render()})};
-  discipline.addEventListener('change',renderChoiceChecks); addAll.addEventListener('click',renderChoiceChecks); addUnlimited.addEventListener('click',renderChoiceChecks);
-  noFilters.onchange=()=>{const disabled=noFilters.checked;area.querySelectorAll('select,button').forEach(x=>x.disabled=disabled);choiceList.style.display=disabled?'none':'block';if(disabled){refs.clear();old.querySelectorAll('.tariffRef').forEach(x=>x.remove());render()}else{discipline.disabled=false;discipline.onchange();renderChoiceChecks()}};
-});
-</script>
-<script>
-document.addEventListener('DOMContentLoaded',()=>{const query=document.getElementById('clientQuery'),search=document.getElementById('searchClients');if(!query||!search)return;const box=document.createElement('details');box.className='discount-filters';box.innerHTML='<summary>Фильтры клиентов</summary><div class="grid"><select id="discountFilterDiscipline"><option value="all">Все дисциплины</option></select><input id="discountAgeMin" type="number" min="0" max="100" placeholder="Возраст от"><input id="discountAgeMax" type="number" min="0" max="100" placeholder="Возраст до"><label><input id="discountNoSubscription" type="checkbox"> Нет активного абонемента</label><label><input id="discountNoVisits" type="checkbox"> Не было 14 дней</label></div>';query.before(box);const discipline=document.getElementById('discountFilterDiscipline');window.discountClientFilters=()=>{const p=new URLSearchParams({discipline:discipline.value,no_subscription:document.getElementById('discountNoSubscription').checked,no_visits_14:document.getElementById('discountNoVisits').checked});const min=document.getElementById('discountAgeMin').value,max=document.getElementById('discountAgeMax').value;if(min)p.set('age_min',min);if(max)p.set('age_max',max);return p.toString()};const originalFetch=window.fetch.bind(window);window.fetch=(input,init)=>{if(typeof input==='string'&&input.includes('/webapp/admin-discounts/clients?')){const join=input.includes('?')?'&':'?';input+=join+(window.discountClientFilters?.()||'')}return originalFetch(input,init)};const loadDisciplines=async()=>{const r=await originalFetch(`/webapp/admin-discounts/clients?club_id=${cid}&q=&init_data=${encodeURIComponent(tg.initData)}`),d=await r.json();discipline.innerHTML='<option value="all">Все дисциплины</option>'+(d.disciplines||[]).map(x=>`<option value="${x.code}">${x.name}</option>`).join('')};loadDisciplines();[discipline,document.getElementById('discountAgeMin'),document.getElementById('discountAgeMax'),document.getElementById('discountNoSubscription'),document.getElementById('discountNoVisits')].forEach(el=>el.addEventListener('change',()=>search.click()));});
-</script>
-<script>
-document.addEventListener('DOMContentLoaded',()=>{const search=document.getElementById('searchClients');if(!search)return;const observer=new MutationObserver(()=>{const bulk=[...document.querySelectorAll('button')].find(button=>button.textContent.includes('Привязать выбранным'));if(!bulk||bulk.dataset.feedbackBound)return;bulk.dataset.feedbackBound='1';bulk.addEventListener('click',async event=>{event.preventDefault();event.stopImmediatePropagation();const ids=[...document.querySelectorAll('[data-bulk-student]:checked')].map(box=>Number(box.dataset.bulkStudent));if(!ids.length)return alert('Выберите хотя бы одного атлета');const response=await fetch('/webapp/admin-discounts/change',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({init_data:tg.initData,club_id:cid,action:'bulk_assign',index:Number(document.getElementById('assignmentDiscount').value),student_ids:ids,idempotency_key:(crypto.randomUUID?crypto.randomUUID():`bulk-${Date.now()}-${Math.random()}`)})});const data=await response.json().catch(()=>({}));if(!response.ok)return alert(data.detail||'Не удалось привязать скидку');alert(`Скидка привязана. Push доставлен: ${data.notifications_sent||0}, ошибок доставки: ${data.notifications_failed||0}.`);location.reload()},true)});observer.observe(document.body,{childList:true,subtree:true});});
-</script>
+</body>
+</html>

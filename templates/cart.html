@@ -23,6 +23,7 @@ document.getElementById('clear').onclick=()=>{localStorage.removeItem('speedy_ca
 document.getElementById('checkout').onclick=async()=>{
   const b=document.getElementById('checkout');
   b.disabled=true;
+  try {
   const r=await fetch('/webapp/cart/checkout',{
     method:'POST',
     headers:{'Content-Type':'application/json'},
@@ -32,8 +33,8 @@ document.getElementById('checkout').onclick=async()=>{
       items:read(),
       payment_method:document.getElementById('payment_method').value
     })
-  }),d=await r.json();
-  if(!r.ok){alert(d.detail||'Ошибка');b.disabled=false;return}
+  }),d=await r.json().catch(()=>({}));
+  if(!r.ok){alert(d.detail||'Ошибка');return}
   localStorage.removeItem('speedy_cart');
   if(d.payment_url){
     const tg = window.Telegram?.WebApp;
@@ -45,6 +46,11 @@ document.getElementById('checkout').onclick=async()=>{
   } else {
     alert(d.message||'Готово');
     draw()
+  }
+  } catch (_) {
+    alert('Ошибка соединения. Попробуйте ещё раз.');
+  } finally {
+    b.disabled=false;
   }
 };
 draw();
